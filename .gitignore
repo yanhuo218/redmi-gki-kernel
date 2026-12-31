@@ -1,0 +1,12 @@
+# 编译产物与临时文件
+*.img
+*.zip
+*.tar.gz
+*.log
+Image*
+SHA256SUMS*.txt
+out/
+tmp/
+.tmp/
+__pycache__/
+*.pyc
