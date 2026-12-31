@@ -194,6 +194,11 @@ jobs:
             echo "KERNEL_PROFILE=${KERNEL_PROFILE}"
             echo "KERNEL_MAJOR_MINOR=${KERNEL_MAJOR_MINOR}"
             echo "KERNEL_ANDROID_TAG=${KERNEL_ANDROID_TAG}"
+            echo "PREV_KERNEL_COMMIT=${KERNEL_COMMIT:-}"
+            echo "PREV_SUKISU_COMMIT=${SUKISU_COMMIT:-}"
+            echo "PREV_SUKISU_VERSION_TAG=${SUKISU_VERSION_TAG:-}"
+            echo "PREV_SUSFS_COMMIT=${SUSFS_COMMIT:-}"
+            echo "PREV_SUSFS_VERSION=${SUSFS_VERSION:-}"
             echo "RESOLVED_MANIFEST_BRANCH=${MANIFEST_BRANCH}"
             echo "RESOLVED_KERNEL_COMMIT=${RESOLVED_KERNEL_COMMIT}"
             echo "RESOLVED_SUKISU_COMMIT=${RESOLVED_SUKISU_COMMIT}"
@@ -272,11 +277,13 @@ jobs:
           ACTUAL_SUSFS_VERSION="${DETECTED_SUSFS_VER:-$RESOLVED_SUSFS_VERSION}"
 
           git clone --depth=1 https://github.com/WildKernels/AnyKernel3.git AnyKernel3
+          ACTUAL_AK3_COMMIT="$(git -C AnyKernel3 rev-parse HEAD)"
 
           {
             echo "RESOLVED_SUKISU_COMMIT=${ACTUAL_SUKISU_COMMIT}"
             echo "RESOLVED_SUSFS_COMMIT=${ACTUAL_SUSFS_COMMIT}"
             echo "RESOLVED_SUSFS_VERSION=${ACTUAL_SUSFS_VERSION}"
+            echo "RESOLVED_AK3_COMMIT=${ACTUAL_AK3_COMMIT}"
           } >> "$GITHUB_ENV"
           echo "[+] 已检出 SukiSU Nova: ${ACTUAL_SUKISU_COMMIT}, SUSFS: ${ACTUAL_SUSFS_VERSION} (${ACTUAL_SUSFS_COMMIT})"
 
@@ -345,13 +352,18 @@ jobs:
           echo "RESOLVED_KPIMG_VER=${KPIMG_VER}" >> "$GITHUB_ENV"
 
           # 可选：远程提取官方 boot.img 并自动重打包 Fastboot 线刷版
+          PDR_VER=""
           if [ -n "$STOCK_OTA_URL" ]; then
             bash "$GITHUB_WORKSPACE/scripts/repack_boot.sh" \
               "$STOCK_OTA_URL" \
               "$TARGET_IMG" \
               "$OUT" \
               "$TOOLS"
+            if [ -x "$TOOLS/payload_dumper" ]; then
+              PDR_VER="$("$TOOLS/payload_dumper" --version 2>/dev/null | awk 'NR==1{print $2}' || true)"
+            fi
           fi
+          echo "RESOLVED_PDR_VERSION=${PDR_VER}" >> "$GITHUB_ENV"
 
           rm -f "$OUT/Image-unpatched"
           cd "$OUT"
@@ -395,31 +407,37 @@ jobs:
             fi
           fi
 
-          APK_NOTE=""
-          if [ -n "${RESOLVED_SUKISU_MANAGER_APK:-}" ]; then
-            APK_NOTE="，配套管理器 \`${RESOLVED_SUKISU_MANAGER_APK}\`"
-          fi
-          KPM_DESC="${KPM_RELEASE:-kpm-ci}"
-          if [ -n "${RESOLVED_KPIMG_VER:-}" ]; then
-            KPM_DESC="${KPM_DESC} (${RESOLVED_KPIMG_VER})"
-          fi
-
-          cat << EOF > "$RUNNER_TEMP/release_notes.md"
-          ## ${DEVICE_NAME} (\`${DEVICE_CODENAME}\`) ${KERNEL_RELEASE_STR}
-
-          - **ROM 基线**：\`${RESOLVED_ROM_TAG}\`
-          - **内核基线**：\`${RESOLVED_MANIFEST_BRANCH}\`（提交 \`${RESOLVED_KERNEL_COMMIT:-latest}\`）
-          - **SukiSU Nova**：\`shirkneko/SukiSU\` \`${SUKISU_BRANCH}\` 分支（\`v${SUKISU_VER_CLEAN}\` / \`KSU_VERSION=${RESOLVED_KSU_VERSION}\`${APK_NOTE}，提交 \`${RESOLVED_SUKISU_COMMIT}\`）
-          - **SUSFS**：\`${RESOLVED_SUSFS_BRANCH}\`（\`${RESOLVED_SUSFS_VERSION}\`，提交 \`${RESOLVED_SUSFS_COMMIT}\`）
-          - **KPM 修补**：\`${RESOLVED_ENABLE_KPM}\`（\`kptools-linux + kpimg ${KPM_DESC}\`，已通过 \`patched=true\` 校验）
-
-          请直接在下方 **Assets** 中下载对应刷机包与校验文件。
-
-          ### SHA256 校验值
-          \`\`\`
-          $(cat "$RUNNER_TEMP/out/SHA256SUMS.txt")
-          \`\`\`
-          EOF
+          python3 "$GITHUB_WORKSPACE/scripts/generate_release_notes.py" \
+            --device-name "$DEVICE_NAME" \
+            --device-codename "$DEVICE_CODENAME" \
+            --kernel-profile "$KERNEL_PROFILE" \
+            --kernel-release-str "$KERNEL_RELEASE_STR" \
+            --rom-tag "$RESOLVED_ROM_TAG" \
+            --manifest-branch "$RESOLVED_MANIFEST_BRANCH" \
+            --kernel-commit "${RESOLVED_KERNEL_COMMIT:-}" \
+            --prev-kernel-commit "${PREV_KERNEL_COMMIT:-}" \
+            --sukisu-repo "$SUKISU_REPO" \
+            --sukisu-branch "$SUKISU_BRANCH" \
+            --sukisu-version-tag "$SUKISU_VER_CLEAN" \
+            --prev-sukisu-version-tag "${PREV_SUKISU_VERSION_TAG:-}" \
+            --sukisu-commit "$RESOLVED_SUKISU_COMMIT" \
+            --prev-sukisu-commit "${PREV_SUKISU_COMMIT:-}" \
+            --ksu-version "$RESOLVED_KSU_VERSION" \
+            --sukisu-manager-apk "${RESOLVED_SUKISU_MANAGER_APK:-}" \
+            --sukisu-dir "$RUNNER_TEMP/deps/SukiSU-Nova" \
+            --susfs-branch "$RESOLVED_SUSFS_BRANCH" \
+            --susfs-version "$RESOLVED_SUSFS_VERSION" \
+            --prev-susfs-version "${PREV_SUSFS_VERSION:-}" \
+            --susfs-commit "$RESOLVED_SUSFS_COMMIT" \
+            --prev-susfs-commit "${PREV_SUSFS_COMMIT:-}" \
+            --susfs-dir "$RUNNER_TEMP/deps/susfs4ksu" \
+            --enable-kpm "$RESOLVED_ENABLE_KPM" \
+            --kpm-release "${KPM_RELEASE:-kpm-ci}" \
+            --kpimg-version "${RESOLVED_KPIMG_VER:-}" \
+            --ak3-commit "${RESOLVED_AK3_COMMIT:-}" \
+            --pdr-version "${RESOLVED_PDR_VERSION:-}" \
+            --stock-ota-url "${RESOLVED_STOCK_OTA_URL:-}" \
+            --output "$RUNNER_TEMP/release_notes.md"
 
           if [ "$RESOLVED_ENABLE_KPM" = "true" ]; then
             TITLE="${DEVICE_NAME} (${DEVICE_CODENAME}) ${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL} · SukiSU v${SUKISU_VER_CLEAN} + SUSFS ${RESOLVED_SUSFS_VERSION} + KPM"
