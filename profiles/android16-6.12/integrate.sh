@@ -17,9 +17,9 @@ if [ -f "$REPO_ROOT/config/common.env" ]; then
   # shellcheck disable=SC1091
   source "$REPO_ROOT/config/common.env"
 fi
-if [ -n "${DEVICE_ENV:-}" ] && [ -f "$DEVICE_ENV" ]; then
+if [ -n "${PROFILE_ENV:-}" ] && [ -f "$PROFILE_ENV" ]; then
   # shellcheck disable=SC1090
-  source "$DEVICE_ENV"
+  source "$PROFILE_ENV"
 fi
 
 ENABLE_KPM="${_ENV_ENABLE_KPM:-true}"

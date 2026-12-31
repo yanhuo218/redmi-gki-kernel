@@ -1,13 +1,13 @@
-name: 自动检测全机型 SukiSU Nova / SUSFS 更新并编译发布
+name: 自动检测全系列 GKI 内核更新并编译发布
 
 on:
   schedule:
-    # 每天 UTC 02:00（北京时间 10:00）统一扫描所有机型上游更新
+    # 每天 UTC 02:00（北京时间 10:00）统一扫描 4 条 GKI 基线（覆盖 29 款小米数字 / 红米 K 系列机型）
     - cron: "0 2 * * *"
   workflow_dispatch:
     inputs:
-      devices:
-        description: "检测范围（all 表示全部机型，或填 manet / myron，逗号分隔）"
+      profiles:
+        description: "检测范围（all 表示全部 4 条基线，或逗号分隔如 android16-6.12,android15-6.6）"
         required: false
         default: "all"
         type: string
@@ -40,30 +40,30 @@ concurrency:
 
 jobs:
   check-updates:
-    name: 检索全机型上游版本
+    name: 检索 4 条 GKI 基线上游版本
     runs-on: ubuntu-24.04
     outputs:
       has_update: ${{ steps.check.outputs.has_update }}
       should_build: ${{ steps.check.outputs.should_build }}
       update_summary: ${{ steps.check.outputs.update_summary }}
-      target_devices: ${{ steps.check.outputs.target_devices }}
+      target_profiles: ${{ steps.check.outputs.target_profiles }}
       matrix_json: ${{ steps.check.outputs.matrix_json }}
 
     steps:
       - name: 检出仓库
         uses: actions/checkout@v4
 
-      - name: 扫描所有机型并比对上游版本
+      - name: 扫描全部 GKI 基线并比对上游版本
         id: check
         env:
-          TARGET_DEVICES: ${{ github.event_name == 'workflow_dispatch' && inputs.devices || 'all' }}
+          TARGET_PROFILES: ${{ github.event_name == 'workflow_dispatch' && inputs.profiles || 'all' }}
           FORCE_BUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.force_build || false }}
           CHECK_SUSFS: ${{ github.event_name == 'workflow_dispatch' && inputs.check_susfs || (github.event_name != 'workflow_dispatch') }}
           TRIGGER_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.trigger_mode || 'all' }}
         run: |
           set -euo pipefail
           python3 scripts/check_updates.py check-all \
-            --devices "$TARGET_DEVICES" \
+            --profiles "$TARGET_PROFILES" \
             --include-susfs "$CHECK_SUSFS" \
             --trigger-mode "$TRIGGER_MODE" \
             --force-build "$FORCE_BUILD" \
@@ -72,17 +72,18 @@ jobs:
           cat "$RUNNER_TEMP/check_report.md" >> "$GITHUB_STEP_SUMMARY"
 
   build-and-release:
-    name: 编译发布 (${{ matrix.device }})
+    name: 编译发布 (${{ matrix.profile }})
     needs: check-updates
     if: needs.check-updates.outputs.should_build == 'true'
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 4
       matrix:
         include: ${{ fromJson(needs.check-updates.outputs.matrix_json) }}
     uses: ./.github/workflows/build-kernel.yml
     with:
-      devices: ${{ matrix.device }}
+      profiles: ${{ matrix.profile }}
+      devices: "all"
       sukisu_commit: ${{ matrix.sukisu_commit }}
       sukisu_version_tag: ${{ matrix.sukisu_version_tag }}
       sukisu_fallback_version: ${{ matrix.sukisu_version }}
@@ -93,7 +94,7 @@ jobs:
     secrets: inherit
 
   commit-versions:
-    name: 统一回写已验证基线与 README 导航表
+    name: 统一回写已验证基线与 29 机型 README 导航表
     needs: [check-updates, build-and-release]
     if: always() && needs.check-updates.outputs.should_build == 'true' && (needs.build-and-release.result == 'success' || needs.build-and-release.result == 'failure')
     runs-on: ubuntu-24.04
@@ -104,7 +105,7 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: 下载成功机型的构建结果元数据
+      - name: 下载成功基线的构建结果元数据
         uses: actions/download-artifact@v4
         continue-on-error: true
         with:
@@ -112,12 +113,12 @@ jobs:
           path: ${{ runner.temp }}/results
           merge-multiple: true
 
-      - name: 更新对应机型 device.env 与 README 导航表并推送
+      - name: 更新对应 profile.env 与 README 导航表并推送
         id: apply
         run: |
           set -euo pipefail
           if [ ! -d "$RUNNER_TEMP/results" ] || ! ls "$RUNNER_TEMP/results"/result-*.json >/dev/null 2>&1; then
-            echo "[!] 本次没有成功完成的机型构建，跳过基线回写"
+            echo "[!] 本次没有成功完成的 GKI 基线构建，跳过基线回写"
             exit 0
           fi
 
@@ -125,7 +126,7 @@ jobs:
             --results-dir "$RUNNER_TEMP/results" \
             --github-output "$GITHUB_OUTPUT"
 
-          if git diff --quiet devices/ README.md; then
+          if git diff --quiet profiles/ README.md; then
             echo "[+] 基线配置与 README 无变更，跳过提交"
             exit 0
           fi
@@ -133,7 +134,7 @@ jobs:
           SUMMARY="$(grep '^commit_summary=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2-)"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add devices/ README.md
+          git add profiles/ README.md
           git commit -m "chore: 自动更新基线 (${SUMMARY}) [skip ci]"
           git pull --rebase origin main
           git push origin HEAD:main
@@ -141,9 +142,9 @@ jobs:
           {
             echo "### 自动更新完成"
             echo ""
-            echo "已回写以下通过校验的机型基线并刷新 README 导航表："
+            echo "已回写以下通过校验的 GKI 基线并刷新 29 机型 README 导航表："
             echo ""
-            cat "$RUNNER_TEMP/results"/result-*.json | jq -r '"- **\(.device)**：[\(.release_tag)](\(.release_url))"'
+            cat "$RUNNER_TEMP/results"/result-*.json | jq -r '"- **`\(.profile)`**：[\(.release_tag)](\(.release_url))"'
           } >> "$GITHUB_STEP_SUMMARY"
 
   notify-failure:
@@ -152,7 +153,7 @@ jobs:
     if: always() && needs.build-and-release.result == 'failure'
     runs-on: ubuntu-24.04
     steps:
-      - name: 下载已成功机型的结果用于定位失败机型
+      - name: 下载已成功基线的结果用于定位失败基线
         uses: actions/download-artifact@v4
         continue-on-error: true
         with:
@@ -163,7 +164,7 @@ jobs:
       - name: 创建或追加失败告警 Issue
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_DEVICES: ${{ needs.check-updates.outputs.target_devices }}
+          TARGET_PROFILES: ${{ needs.check-updates.outputs.target_profiles }}
           UPDATE_SUMMARY: ${{ needs.check-updates.outputs.update_summary }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -172,18 +173,18 @@ jobs:
 
           SUCCEEDED=""
           if [ -d "$RUNNER_TEMP/results" ] && ls "$RUNNER_TEMP/results"/result-*.json >/dev/null 2>&1; then
-            SUCCEEDED="$(jq -r '.device' "$RUNNER_TEMP/results"/result-*.json | tr '\n' ',' | sed 's/,$//')"
+            SUCCEEDED="$(jq -r '.profile' "$RUNNER_TEMP/results"/result-*.json | tr '\n' ',' | sed 's/,$//')"
           fi
 
           BODY=$(cat << EOF
-          多机型自动更新流水线存在构建失败的机型（失败机型的 \`devices/<codename>/device.env\` 保持原稳定基线未改动；其余成功的机型已正常发布并回写）。
+          自动更新流水线存在构建失败的 GKI 基线（失败基线的 \`profiles/<profile>/profile.env\` 保持原稳定基线未改动；其余成功的基线已正常发布并回写）。
 
-          - **本次计划编译机型**：\`${TARGET_DEVICES}\`
-          - **已成功机型**：\`${SUCCEEDED:-无}\`
+          - **本次计划编译基线**：\`${TARGET_PROFILES}\`
+          - **已成功基线**：\`${SUCCEEDED:-无}\`
           - **变更摘要**：${UPDATE_SUMMARY}
           - **失败任务日志**：${RUN_URL}
 
-          请点开日志查看对应失败机型的具体报错，修复后再重新触发构建。
+          请点开日志查看对应失败基线的具体报错，修复后再重新触发构建。
           EOF
           )
 

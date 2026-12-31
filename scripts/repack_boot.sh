@@ -67,9 +67,14 @@ if [ ! -x "$TOOLS_DIR/kptools-linux" ]; then
 fi
 
 # 2. 远程提取原版 boot.img
-echo "[*] 远程提取官方原版 boot.img..."
+echo "[*] 远程提取官方原版 boot.img (${DEVICE_CODENAME:-device} / ${ROM_TAG})..."
 "$TOOLS_DIR/payload_dumper" --partitions boot --out "$WORK_DIR" "$OTA_URL"
-cp "$WORK_DIR/boot.img" "$OUT_DIR/boot-stock-${ROM_TAG}.img"
+
+FILE_PREFIX="${DEVICE_CODENAME:+${DEVICE_CODENAME}-}"
+STOCK_IMG_NAME="boot-stock-${FILE_PREFIX}${ROM_TAG}.img"
+FIXED_IMG_NAME="boot-KPM-fixed-${FILE_PREFIX}${ROM_TAG}.img"
+
+cp "$WORK_DIR/boot.img" "$OUT_DIR/${STOCK_IMG_NAME}"
 
 # 3. 使用 kptools-linux 解包并替换内核、重打包（保留原 Header v4 与 AVB 元数据）
 echo "[*] 重打包 fastboot 线刷版 boot.img..."
@@ -77,13 +82,13 @@ cd "$WORK_DIR"
 "$TOOLS_DIR/kptools-linux" unpack boot.img
 cp "$KERNEL_IMAGE" ./kernel
 "$TOOLS_DIR/kptools-linux" repack boot.img
-mv new-boot.img "$OUT_DIR/boot-KPM-fixed.img"
+mv new-boot.img "$OUT_DIR/${FIXED_IMG_NAME}"
 
 # 4. 压缩为 .img.zip 便于下载
 cd "$OUT_DIR"
-zip -9 -q "boot-stock-${ROM_TAG}.img.zip" "boot-stock-${ROM_TAG}.img"
-zip -9 -q "boot-KPM-fixed-${ROM_TAG}.img.zip" "boot-KPM-fixed.img"
-rm -f "boot-stock-${ROM_TAG}.img" "boot-KPM-fixed.img"
+zip -9 -q "${STOCK_IMG_NAME}.zip" "${STOCK_IMG_NAME}"
+zip -9 -q "${FIXED_IMG_NAME}.zip" "${FIXED_IMG_NAME}"
+rm -f "${STOCK_IMG_NAME}" "${FIXED_IMG_NAME}"
 
-echo "[+] 已生成官方原版与 KPM 修复版 Fastboot 刷机包！"
-ls -lh "$OUT_DIR"/boot-*.img.zip
+echo "[+] 已生成 ${DEVICE_CODENAME:-device} (${ROM_TAG}) 官方原版与 KPM 修复版 Fastboot 刷机包！"
+ls -lh "$OUT_DIR/${STOCK_IMG_NAME}.zip" "$OUT_DIR/${FIXED_IMG_NAME}.zip"

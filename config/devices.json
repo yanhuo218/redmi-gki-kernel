@@ -1,0 +1,301 @@
+{
+  "devices": [
+    {
+      "codename": "pudding",
+      "name": "Xiaomi 17",
+      "series": "小米数字系列",
+      "soc": "第五代骁龙 8 至尊版 (SM8850)",
+      "profile": "android16-6.12",
+      "rom_tag": "OS4.0.8.0.XPCCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.8.0.XPCCNXM/pudding-ota_full-OS4.0.8.0.XPCCNXM-user-17.0-bcf7cb3405.zip",
+      "stock_kernel": "6.12.69-android16-6"
+    },
+    {
+      "codename": "pandora",
+      "name": "Xiaomi 17 Pro",
+      "series": "小米数字系列",
+      "soc": "第五代骁龙 8 至尊版 (SM8850)",
+      "profile": "android16-6.12",
+      "rom_tag": "OS4.0.10.0.XBLCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.10.0.XBLCNXM/pandora-ota_full-OS4.0.10.0.XBLCNXM-user-17.0-2d898abc2b.zip",
+      "stock_kernel": "6.12.69-android16-6"
+    },
+    {
+      "codename": "popsicle",
+      "name": "Xiaomi 17 Pro Max",
+      "series": "小米数字系列",
+      "soc": "第五代骁龙 8 至尊版 (SM8850)",
+      "profile": "android16-6.12",
+      "rom_tag": "OS4.0.10.0.XPBCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.10.0.XPBCNXM/popsicle-ota_full-OS4.0.10.0.XPBCNXM-user-17.0-8560e0569b.zip",
+      "stock_kernel": "6.12.69-android16-6"
+    },
+    {
+      "codename": "nezha",
+      "name": "Xiaomi 17 Ultra",
+      "series": "小米数字系列",
+      "soc": "第五代骁龙 8 至尊版 (SM8850)",
+      "profile": "android16-6.12",
+      "rom_tag": "OS4.0.9.0.XPACNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.9.0.XPACNXM/nezha-ota_full-OS4.0.9.0.XPACNXM-user-17.0-6216fd8644.zip",
+      "stock_kernel": "6.12.69-android16-6"
+    },
+    {
+      "codename": "byron",
+      "name": "Xiaomi 17 Max",
+      "series": "小米数字系列",
+      "soc": "第五代骁龙 8 至尊版 (SM8850)",
+      "profile": "android16-6.12",
+      "rom_tag": "OS4.0.5.0.XAFCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.5.0.XAFCNXM/byron-ota_full-OS4.0.5.0.XAFCNXM-user-17.0-f216b9cab2.zip",
+      "stock_kernel": "6.12.69-android16-6"
+    },
+    {
+      "codename": "dada",
+      "name": "Xiaomi 15",
+      "series": "小米数字系列",
+      "soc": "骁龙 8 至尊版 (SM8750)",
+      "profile": "android15-6.6",
+      "rom_tag": "OS4.0.5.0.XOCCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.5.0.XOCCNXM/dada-ota_full-OS4.0.5.0.XOCCNXM-user-17.0-58e6178eac.zip",
+      "stock_kernel": "6.6.118-android15-8"
+    },
+    {
+      "codename": "haotian",
+      "name": "Xiaomi 15 Pro",
+      "series": "小米数字系列",
+      "soc": "骁龙 8 至尊版 (SM8750)",
+      "profile": "android15-6.6",
+      "rom_tag": "OS4.0.5.0.XOBCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.5.0.XOBCNXM/haotian-ota_full-OS4.0.5.0.XOBCNXM-user-17.0-0af777b82c.zip",
+      "stock_kernel": "6.6.118-android15-8"
+    },
+    {
+      "codename": "xuanyuan",
+      "name": "Xiaomi 15 Ultra",
+      "series": "小米数字系列",
+      "soc": "骁龙 8 至尊版 (SM8750)",
+      "profile": "android15-6.6",
+      "rom_tag": "OS4.0.5.0.XOACNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.5.0.XOACNXM/xuanyuan-ota_full-OS4.0.5.0.XOACNXM-user-17.0-20e202bc2b.zip",
+      "stock_kernel": "6.6.118-android15-8"
+    },
+    {
+      "codename": "houji",
+      "name": "Xiaomi 14",
+      "series": "小米数字系列",
+      "soc": "骁龙 8 Gen 3 (SM8650)",
+      "profile": "android14-6.1",
+      "rom_tag": "OS4.0.2.0.XNCCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.2.0.XNCCNXM/houji-ota_full-OS4.0.2.0.XNCCNXM-user-17.0-967212a3b0.zip",
+      "stock_kernel": "6.1.157-android14-11"
+    },
+    {
+      "codename": "shennong",
+      "name": "Xiaomi 14 Pro / Ti",
+      "series": "小米数字系列",
+      "soc": "骁龙 8 Gen 3 (SM8650)",
+      "profile": "android14-6.1",
+      "rom_tag": "OS4.0.2.0.XNBCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.2.0.XNBCNXM/shennong-ota_full-OS4.0.2.0.XNBCNXM-user-17.0-5f60e1d828.zip",
+      "stock_kernel": "6.1.157-android14-11"
+    },
+    {
+      "codename": "aurora",
+      "name": "Xiaomi 14 Ultra",
+      "series": "小米数字系列",
+      "soc": "骁龙 8 Gen 3 (SM8650)",
+      "profile": "android14-6.1",
+      "rom_tag": "OS4.0.2.0.XNACNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.2.0.XNACNXM/aurora-ota_full-OS4.0.2.0.XNACNXM-user-17.0-738eed61aa.zip",
+      "stock_kernel": "6.1.157-android14-11"
+    },
+    {
+      "codename": "fuxi",
+      "name": "Xiaomi 13",
+      "series": "小米数字系列",
+      "soc": "骁龙 8 Gen 2 (SM8550)",
+      "profile": "android13-5.15",
+      "rom_tag": "OS4.0.3.0.XMCCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.3.0.XMCCNXM/fuxi-ota_full-OS4.0.3.0.XMCCNXM-user-17.0-7f54af4693.zip",
+      "stock_kernel": "5.15.197-android13-8"
+    },
+    {
+      "codename": "nuwa",
+      "name": "Xiaomi 13 Pro",
+      "series": "小米数字系列",
+      "soc": "骁龙 8 Gen 2 (SM8550)",
+      "profile": "android13-5.15",
+      "rom_tag": "OS4.0.2.0.XMBCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.2.0.XMBCNXM/nuwa-ota_full-OS4.0.2.0.XMBCNXM-user-17.0-181df98945.zip",
+      "stock_kernel": "5.15.197-android13-8"
+    },
+    {
+      "codename": "ishtar",
+      "name": "Xiaomi 13 Ultra",
+      "series": "小米数字系列",
+      "soc": "骁龙 8 Gen 2 (SM8550)",
+      "profile": "android13-5.15",
+      "rom_tag": "OS4.0.2.0.XMACNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.2.0.XMACNXM/ishtar-ota_full-OS4.0.2.0.XMACNXM-user-17.0-cc3b903381.zip",
+      "stock_kernel": "5.15.197-android13-8"
+    },
+    {
+      "codename": "athens",
+      "name": "REDMI K100 Pro",
+      "series": "红米 K 系列",
+      "soc": "SM8850 平台",
+      "profile": "android16-6.12",
+      "rom_tag": "OS4.0.100.4.XPICNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.100.4.XPICNXM/athens-ota_full-OS4.0.100.4.XPICNXM-user-17.0-7f30bec27d.zip",
+      "stock_kernel": "6.12.69-android16-6"
+    },
+    {
+      "codename": "songyuan",
+      "name": "REDMI K100 Pro Max",
+      "series": "红米 K 系列",
+      "soc": "SM8850 平台",
+      "profile": "android16-6.12",
+      "rom_tag": "OS4.0.100.4.XGNCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.100.4.XGNCNXM/songyuan-ota_full-OS4.0.100.4.XGNCNXM-user-17.0-0fbb5ed111.zip",
+      "stock_kernel": "6.12.69-android16-6"
+    },
+    {
+      "codename": "myron",
+      "name": "REDMI K90 Pro Max",
+      "series": "红米 K 系列",
+      "soc": "第五代骁龙 8 至尊版 (SM8850)",
+      "profile": "android16-6.12",
+      "rom_tag": "OS4.0.8.0.XPMCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.8.0.XPMCNXM/myron-ota_full-OS4.0.8.0.XPMCNXM-user-17.0-ca83a8bdc4.zip",
+      "stock_kernel": "6.12.69-android16-6"
+    },
+    {
+      "codename": "prague",
+      "name": "REDMI K90 Max",
+      "series": "红米 K 系列",
+      "soc": "SM8850 平台",
+      "profile": "android16-6.12",
+      "rom_tag": "OS4.0.7.0.XAACNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.7.0.XAACNXM/prague-ota_full-OS4.0.7.0.XAACNXM-user-17.0-0458193b60.zip",
+      "stock_kernel": "6.12.69-android16-6"
+    },
+    {
+      "codename": "annibale",
+      "name": "REDMI K90",
+      "series": "红米 K 系列",
+      "soc": "骁龙 8 至尊版 (SM8750)",
+      "profile": "android15-6.6",
+      "rom_tag": "OS4.0.7.0.XPKCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.7.0.XPKCNXM/annibale-ota_full-OS4.0.7.0.XPKCNXM-user-17.0-a54fa9e0f5.zip",
+      "stock_kernel": "6.6.118-android15-8"
+    },
+    {
+      "codename": "warsaw",
+      "name": "REDMI K90 至尊版",
+      "series": "红米 K 系列",
+      "soc": "android15-6.6 平台",
+      "profile": "android15-6.6",
+      "rom_tag": "OS4.0.100.1.XHPCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.100.1.XHPCNXM/warsaw-ota_full-OS4.0.100.1.XHPCNXM-user-17.0-7ccdd68836.zip",
+      "stock_kernel": "6.6.118-android15-8"
+    },
+    {
+      "codename": "miro",
+      "name": "REDMI K80 Pro",
+      "series": "红米 K 系列",
+      "soc": "骁龙 8 至尊版 (SM8750)",
+      "profile": "android15-6.6",
+      "rom_tag": "OS4.0.4.0.XOMCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.4.0.XOMCNXM/miro-ota_full-OS4.0.4.0.XOMCNXM-user-17.0-b1af61d64f.zip",
+      "stock_kernel": "6.6.118-android15-8"
+    },
+    {
+      "codename": "dali",
+      "name": "REDMI K80 至尊版",
+      "series": "红米 K 系列",
+      "soc": "天玑 9400+",
+      "profile": "android15-6.6",
+      "rom_tag": "OS4.0.4.0.XONCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.4.0.XONCNXM/dali-ota_full-OS4.0.4.0.XONCNXM-user-17.0-7b98223393.zip",
+      "stock_kernel": "6.6.118-android15-8"
+    },
+    {
+      "codename": "zorn",
+      "name": "REDMI K80",
+      "series": "红米 K 系列",
+      "soc": "骁龙 8 Gen 3 (SM8650)",
+      "profile": "android14-6.1",
+      "rom_tag": "OS4.0.5.0.XOKCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.5.0.XOKCNXM/zorn-ota_full-OS4.0.5.0.XOKCNXM-user-17.0-ecda0c34a8.zip",
+      "stock_kernel": "6.1.157-android14-11"
+    },
+    {
+      "codename": "manet",
+      "name": "Redmi K70 Pro",
+      "series": "红米 K 系列",
+      "soc": "骁龙 8 Gen 3 (SM8650)",
+      "profile": "android14-6.1",
+      "rom_tag": "OS4.0.4.0.XNMCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.4.0.XNMCNXM/manet-ota_full-OS4.0.4.0.XNMCNXM-user-17.0-a2fc9fb5d0.zip",
+      "stock_kernel": "6.1.157-android14-11"
+    },
+    {
+      "codename": "rothko",
+      "name": "Redmi K70 至尊版",
+      "series": "红米 K 系列",
+      "soc": "天玑 9300+",
+      "profile": "android14-6.1",
+      "rom_tag": "OS4.0.2.0.XNNCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.2.0.XNNCNXM/rothko-ota_full-OS4.0.2.0.XNNCNXM-user-17.0-725a316518.zip",
+      "stock_kernel": "6.1.162-android14-11"
+    },
+    {
+      "codename": "duchamp",
+      "name": "Redmi K70E",
+      "series": "红米 K 系列",
+      "soc": "天玑 8300-Ultra",
+      "profile": "android14-6.1",
+      "rom_tag": "OS4.0.1.0.XNLCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.1.0.XNLCNXM/duchamp-ota_full-OS4.0.1.0.XNLCNXM-user-17.0-615c5c10a4.zip",
+      "stock_kernel": "6.1.162-android14-11"
+    },
+    {
+      "codename": "vermeer",
+      "name": "Redmi K70",
+      "series": "红米 K 系列",
+      "soc": "骁龙 8 Gen 2 (SM8550)",
+      "profile": "android13-5.15",
+      "rom_tag": "OS4.0.2.0.XNKCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.2.0.XNKCNXM/vermeer-ota_full-OS4.0.2.0.XNKCNXM-user-17.0-089177a947.zip",
+      "stock_kernel": "5.15.197-android13-8"
+    },
+    {
+      "codename": "socrates",
+      "name": "Redmi K60 Pro",
+      "series": "红米 K 系列",
+      "soc": "骁龙 8 Gen 2 (SM8550)",
+      "profile": "android13-5.15",
+      "rom_tag": "OS3.0.305.0.WMKCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS3.0.305.0.WMKCNXM/socrates-ota_full-OS3.0.305.0.WMKCNXM-user-16.0-24ae40c1d2.zip",
+      "stock_kernel": "5.15.194-android13-8"
+    },
+    {
+      "codename": "corot",
+      "name": "Redmi K60 至尊版",
+      "series": "红米 K 系列",
+      "soc": "天玑 9200+",
+      "profile": "android13-5.15",
+      "rom_tag": "OS4.0.3.0.XMLCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.3.0.XMLCNXM/corot-ota_full-OS4.0.3.0.XMLCNXM-user-17.0-c4c5842cd5.zip",
+      "stock_kernel": "5.15.197-android13-8"
+    }
+  ],
+  "pending_upstream": [
+    {"codename": "venice", "name": "Xiaomi 18", "rom_tag": "OS4.0.100.1.XEQCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "等待 susfs4ksu 新增 gki-android17-6.18 分支"},
+    {"codename": "hongkong", "name": "Xiaomi 18 Pro", "rom_tag": "OS4.0.100.4.XFRCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "等待 susfs4ksu 新增 gki-android17-6.18 分支"},
+    {"codename": "madrid", "name": "Xiaomi 18 Pro Max", "rom_tag": "OS4.0.100.4.XEOCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "等待 susfs4ksu 新增 gki-android17-6.18 分支"},
+    {"codename": "lhasa", "name": "Xiaomi 18 Fold", "rom_tag": "OS4.0.100.1.XPNCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "等待 susfs4ksu 新增 gki-android17-6.18 分支"},
+    {"codename": "dijun", "name": "Xiaomi 15S Pro", "rom_tag": "OS4.0.6.0.XODCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "等待 susfs4ksu 新增 gki-android17-6.18 分支"}
+  ]
+}

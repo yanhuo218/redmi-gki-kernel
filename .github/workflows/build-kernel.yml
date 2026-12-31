@@ -1,25 +1,30 @@
-name: 构建多机型 GKI 内核 (SukiSU Nova + SUSFS + KPM)
+name: 构建全系列 GKI 内核 (SukiSU Nova + SUSFS + KPM)
 
 on:
   workflow_dispatch:
     inputs:
-      devices:
-        description: "目标机型（all 表示全部，或填 manet / myron，多机型逗号分隔）"
+      profiles:
+        description: "GKI 内核基线（all 或逗号分隔：android16-6.12,android15-6.6,android14-6.1,android13-5.15）"
         required: true
         default: "all"
         type: string
+      devices:
+        description: "Fastboot 重打包机型过滤（all 表示该基线全部机型，none 跳过重打包，或填代号如 pudding,myron）"
+        required: false
+        default: "all"
+        type: string
       sukisu_commit:
-        description: "SukiSU Nova 提交 SHA（留空读取 device.env；填 latest 自动拉取最新）"
+        description: "SukiSU Nova 提交 SHA（留空读取 profile.env；填 latest 自动拉取最新）"
         required: false
         default: ""
         type: string
       sukisu_version_tag:
-        description: "SukiSU Nova 版本号（如 3.0.1，留空自动解析或读取 device.env）"
+        description: "SukiSU Nova 版本号（如 3.0.1，留空自动解析或读取 profile.env）"
         required: false
         default: ""
         type: string
       susfs_commit:
-        description: "susfs4ksu 提交 SHA（留空读取 device.env；填 latest 自动拉取最新）"
+        description: "susfs4ksu 提交 SHA（留空读取 profile.env；填 latest 自动拉取最新）"
         required: false
         default: ""
         type: string
@@ -29,25 +34,24 @@ on:
         default: true
         type: boolean
       kernel_commit:
-        description: "覆写内核提交（留空读取 device.env；填 latest 使用分支最新）"
-        required: false
-        default: ""
-        type: string
-      stock_ota_url:
-        description: "覆写官方 OTA 链接（留空读取 device.env；填 none 跳过重打包）"
+        description: "覆写内核提交（留空读取 profile.env；填 latest 使用分支最新）"
         required: false
         default: ""
         type: string
       release_tag:
-        description: "自定义 Release 标签（仅单机型有效；留空自动按机型与版本生成）"
+        description: "自定义 Release 标签（仅单基线有效；留空自动按基线与版本生成）"
         required: false
         default: ""
         type: string
 
   workflow_call:
     inputs:
-      devices:
+      profiles:
         required: true
+        type: string
+      devices:
+        required: false
+        default: "all"
         type: string
       sukisu_commit:
         required: false
@@ -81,10 +85,6 @@ on:
         required: false
         default: ""
         type: string
-      stock_ota_url:
-        required: false
-        default: ""
-        type: string
       release_tag:
         required: false
         default: ""
@@ -95,44 +95,45 @@ permissions:
 
 jobs:
   prepare:
-    name: 解析目标机型列表
+    name: 解析目标 GKI 基线列表
     runs-on: ubuntu-24.04
     outputs:
       matrix_json: ${{ steps.resolve.outputs.matrix_json }}
-      device_count: ${{ steps.resolve.outputs.device_count }}
+      profile_count: ${{ steps.resolve.outputs.profile_count }}
     steps:
       - name: 检出仓库
         uses: actions/checkout@v4
 
-      - name: 解析机型矩阵
+      - name: 解析 GKI Profile 矩阵
         id: resolve
         env:
-          TARGET_DEVICES: ${{ inputs.devices }}
+          TARGET_PROFILES: ${{ inputs.profiles }}
         run: |
           set -euo pipefail
-          python3 scripts/check_updates.py resolve-devices \
-            --devices "$TARGET_DEVICES" \
+          python3 scripts/check_updates.py resolve-profiles \
+            --profiles "$TARGET_PROFILES" \
             --github-output "$GITHUB_OUTPUT"
 
   build-gki-kernel:
-    name: 编译 ${{ matrix.device }} GKI 内核并发布 Release
+    name: 编译 ${{ matrix.profile }} 内核并打包全系机型
     needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 4
       matrix:
-        device: ${{ fromJson(needs.prepare.outputs.matrix_json) }}
+        profile: ${{ fromJson(needs.prepare.outputs.matrix_json) }}
 
     steps:
       - name: 检出流水线仓库
         uses: actions/checkout@v4
 
-      - name: 解析机型配置与构建参数
+      - name: 解析 GKI 基线配置与构建参数
         id: resolve
         env:
-          DEVICE: ${{ matrix.device }}
+          PROFILE: ${{ matrix.profile }}
+          IN_DEVICES: ${{ inputs.devices }}
           IN_KERNEL_COMMIT: ${{ inputs.kernel_commit }}
           IN_SUKISU_COMMIT: ${{ inputs.sukisu_commit }}
           IN_SUKISU_VERSION_TAG: ${{ inputs.sukisu_version_tag }}
@@ -141,17 +142,16 @@ jobs:
           IN_SUSFS_COMMIT: ${{ inputs.susfs_commit }}
           IN_SUSFS_VERSION: ${{ inputs.susfs_version }}
           IN_ENABLE_KPM: ${{ inputs.enable_kpm }}
-          IN_STOCK_OTA_URL: ${{ inputs.stock_ota_url }}
         run: |
           set -euo pipefail
-          DEVICE_ENV="$GITHUB_WORKSPACE/devices/${DEVICE}/device.env"
-          [ -f "$DEVICE_ENV" ] || { echo "错误：未找到 $DEVICE_ENV" >&2; exit 1; }
+          PROFILE_ENV="$GITHUB_WORKSPACE/profiles/${PROFILE}/profile.env"
+          [ -f "$PROFILE_ENV" ] || { echo "错误：未找到 $PROFILE_ENV" >&2; exit 1; }
           source "$GITHUB_WORKSPACE/config/common.env"
-          source "$DEVICE_ENV"
+          source "$PROFILE_ENV"
 
           LATEST_JSON=""
           if [ "$IN_SUKISU_COMMIT" = "latest" ] || [ "$IN_SUSFS_COMMIT" = "latest" ]; then
-            LATEST_JSON="$(python3 "$GITHUB_WORKSPACE/scripts/check_updates.py" check-one --device "$DEVICE" --include-susfs true)"
+            LATEST_JSON="$(python3 "$GITHUB_WORKSPACE/scripts/check_updates.py" check-one --profile "$PROFILE" --include-susfs true)"
           fi
 
           if [ "$IN_KERNEL_COMMIT" = "latest" ]; then
@@ -180,18 +180,14 @@ jobs:
             RESOLVED_SUSFS_VERSION="${IN_SUSFS_VERSION:-$SUSFS_VERSION}"
           fi
 
-          if [ "$IN_STOCK_OTA_URL" = "none" ]; then
-            RESOLVED_STOCK_OTA_URL=""
-          else
-            RESOLVED_STOCK_OTA_URL="${IN_STOCK_OTA_URL:-$STOCK_OTA_URL}"
-          fi
           RESOLVED_ENABLE_KPM="${IN_ENABLE_KPM:-true}"
+          RESOLVED_DEVICES_FILTER="${IN_DEVICES:-all}"
 
           {
-            echo "DEVICE_ENV=${DEVICE_ENV}"
-            echo "DEVICE_NAME=${DEVICE_NAME}"
-            echo "DEVICE_CODENAME=${DEVICE_CODENAME}"
-            echo "KERNEL_PROFILE=${KERNEL_PROFILE}"
+            echo "PROFILE_ENV=${PROFILE_ENV}"
+            echo "PROFILE_ID=${PROFILE_ID}"
+            echo "PROFILE_TITLE=${PROFILE_TITLE}"
+            echo "PROFILE_SUMMARY=${PROFILE_SUMMARY}"
             echo "KERNEL_MAJOR_MINOR=${KERNEL_MAJOR_MINOR}"
             echo "KERNEL_ANDROID_TAG=${KERNEL_ANDROID_TAG}"
             echo "PREV_KERNEL_COMMIT=${KERNEL_COMMIT:-}"
@@ -208,17 +204,16 @@ jobs:
             echo "RESOLVED_SUSFS_BRANCH=${SUSFS_BRANCH}"
             echo "RESOLVED_SUSFS_COMMIT=${RESOLVED_SUSFS_COMMIT}"
             echo "RESOLVED_SUSFS_VERSION=${RESOLVED_SUSFS_VERSION}"
-            echo "RESOLVED_STOCK_OTA_URL=${RESOLVED_STOCK_OTA_URL}"
-            echo "RESOLVED_ROM_TAG=${ROM_TAG}"
             echo "RESOLVED_ENABLE_KPM=${RESOLVED_ENABLE_KPM}"
-            echo "KEEP_RELEASES_PER_DEVICE=${KEEP_RELEASES_PER_DEVICE:-3}"
+            echo "RESOLVED_DEVICES_FILTER=${RESOLVED_DEVICES_FILTER}"
+            echo "KEEP_RELEASES_PER_PROFILE=${KEEP_RELEASES_PER_PROFILE:-3}"
           } >> "$GITHUB_ENV"
 
-          echo "[+] 目标机型: ${DEVICE_NAME} (${DEVICE_CODENAME}) | Profile=${KERNEL_PROFILE}"
+          echo "[+] 目标基线: ${PROFILE_TITLE} (${PROFILE_ID}) | 覆盖: ${PROFILE_SUMMARY}"
           echo "    AOSP Manifest : ${MANIFEST_BRANCH} (${RESOLVED_KERNEL_COMMIT:-latest})"
           echo "    SukiSU Nova   : v${RESOLVED_SUKISU_VERSION_TAG} @ ${RESOLVED_SUKISU_COMMIT}"
           echo "    SUSFS         : ${RESOLVED_SUSFS_VERSION} @ ${RESOLVED_SUSFS_COMMIT} (${SUSFS_BRANCH})"
-          echo "    Enable KPM    : ${RESOLVED_ENABLE_KPM}"
+          echo "    Enable KPM    : ${RESOLVED_ENABLE_KPM} | Devices filter: ${RESOLVED_DEVICES_FILTER}"
 
       - name: 清理运行器磁盘空间
         run: |
@@ -299,7 +294,7 @@ jobs:
           SUSFS_VERSION: ${{ env.RESOLVED_SUSFS_VERSION }}
         run: |
           set -euo pipefail
-          bash "$GITHUB_WORKSPACE/profiles/${KERNEL_PROFILE}/integrate.sh"
+          bash "$GITHUB_WORKSPACE/profiles/${PROFILE_ID}/integrate.sh"
           KSU_VER_ACTUAL="$(sed -n 's/^KSU_VERSION[[:space:]]*:=[[:space:]]*\([0-9]*\).*/\1/p' "$KERNEL_ROOT/common/drivers/kernelsu/kbuild-config/version.mk" | head -n 1 || true)"
           KSU_VER_ACTUAL="${KSU_VER_ACTUAL:-$RESOLVED_SUKISU_FALLBACK_VERSION}"
           echo "RESOLVED_KSU_VERSION=${KSU_VER_ACTUAL}" >> "$GITHUB_ENV"
@@ -310,20 +305,18 @@ jobs:
           ENABLE_KPM: ${{ env.RESOLVED_ENABLE_KPM }}
         run: |
           set -euo pipefail
-          bash "$GITHUB_WORKSPACE/profiles/${KERNEL_PROFILE}/build.sh"
+          bash "$GITHUB_WORKSPACE/profiles/${PROFILE_ID}/build.sh"
 
-      - name: KPM 修补与 AnyKernel3 / Fastboot 打包
+      - name: KPM 修补、通用 AnyKernel3 与全机型 Fastboot boot.img 批量重打包
         env:
           GH_TOKEN: ${{ github.token }}
           REPO_ROOT: ${{ github.workspace }}
           AK3_SRC: ${{ runner.temp }}/deps/AnyKernel3
           ENABLE_KPM: ${{ env.RESOLVED_ENABLE_KPM }}
-          STOCK_OTA_URL: ${{ env.RESOLVED_STOCK_OTA_URL }}
-          ROM_TAG: ${{ env.RESOLVED_ROM_TAG }}
         run: |
           set -euo pipefail
           source "$GITHUB_WORKSPACE/config/common.env"
-          export KPM_BASE_URL DEVICE_NAME DEVICE_CODENAME KERNEL_MAJOR_MINOR KERNEL_RELEASE_STR
+          export KPM_BASE_URL KERNEL_MAJOR_MINOR KERNEL_RELEASE_STR
           OUT="$RUNNER_TEMP/out"
           TOOLS="$RUNNER_TEMP/tools"
           mkdir -p "$OUT" "$TOOLS"
@@ -331,10 +324,12 @@ jobs:
           RAW_IMG="$RUNNER_TEMP/kernel/bazel-bin/common/kernel_aarch64/Image"
           cp "$RAW_IMG" "$OUT/Image-unpatched"
 
-          # 打包无 KPM 备用 AnyKernel3 包
+          # 1. 打包该 GKI 基线全机型通用的 AnyKernel3 卡刷包
+          DEVICE_NAME="Xiaomi/Redmi ${PROFILE_TITLE} GKI" \
+          DEVICE_CODENAME="${PROFILE_ID}" \
           bash "$GITHUB_WORKSPACE/scripts/package_ak3.sh" \
             "$OUT/Image-unpatched" \
-            "$OUT/AnyKernel3-${DEVICE_CODENAME}-${KERNEL_RELEASE_STR}-SukiSU-Nova-SUSFS-noKPM.zip"
+            "$OUT/AnyKernel3-${PROFILE_ID}-${KERNEL_RELEASE_STR}-SukiSU-Nova-SUSFS-noKPM.zip"
 
           TARGET_IMG="$OUT/Image-unpatched"
           KPIMG_VER=""
@@ -344,24 +339,45 @@ jobs:
               "$OUT/Image-kpm-fixed" \
               "$TOOLS"
             KPIMG_VER="$("$TOOLS/kptools-linux" -l -k "$TOOLS/kpimg" | sed -n 's/^version=//p' | head -n 1 || true)"
+            DEVICE_NAME="Xiaomi/Redmi ${PROFILE_TITLE} GKI" \
+            DEVICE_CODENAME="${PROFILE_ID}" \
             bash "$GITHUB_WORKSPACE/scripts/package_ak3.sh" \
               "$OUT/Image-kpm-fixed" \
-              "$OUT/AnyKernel3-${DEVICE_CODENAME}-${KERNEL_RELEASE_STR}-SukiSU-Nova-SUSFS-KPM.zip"
+              "$OUT/AnyKernel3-${PROFILE_ID}-${KERNEL_RELEASE_STR}-SukiSU-Nova-SUSFS-KPM.zip"
             TARGET_IMG="$OUT/Image-kpm-fixed"
           fi
           echo "RESOLVED_KPIMG_VER=${KPIMG_VER}" >> "$GITHUB_ENV"
 
-          # 可选：远程提取官方 boot.img 并自动重打包 Fastboot 线刷版
-          PDR_VER=""
-          if [ -n "$STOCK_OTA_URL" ]; then
-            bash "$GITHUB_WORKSPACE/scripts/repack_boot.sh" \
-              "$STOCK_OTA_URL" \
-              "$TARGET_IMG" \
-              "$OUT" \
-              "$TOOLS"
-            if [ -x "$TOOLS/payload_dumper" ]; then
-              PDR_VER="$("$TOOLS/payload_dumper" --version 2>/dev/null | awk 'NR==1{print $2}' || true)"
+          # 2. 批量为归属该 GKI 基线的各机型远程提取官方 boot.img 并重打包 Fastboot 线刷包
+          DEVICES_JSON="$(python3 "$GITHUB_WORKSPACE/scripts/check_updates.py" list-profile-devices \
+            --profile "$PROFILE_ID" --devices "$RESOLVED_DEVICES_FILTER")"
+          REPACKED_LOG="$RUNNER_TEMP/repacked_devices.jsonl"
+          : > "$REPACKED_LOG"
+
+          while IFS= read -r dev; do
+            [ -z "$dev" ] && continue
+            CODE="$(echo "$dev" | jq -r '.codename')"
+            NAME="$(echo "$dev" | jq -r '.name')"
+            ROM="$(echo "$dev" | jq -r '.rom_tag')"
+            OTA="$(echo "$dev" | jq -r '.stock_ota_url')"
+            echo "========================================"
+            echo "[*] 重打包机型: ${NAME} (${CODE}) | ROM: ${ROM}"
+            if DEVICE_CODENAME="$CODE" ROM_TAG="$ROM" \
+               bash "$GITHUB_WORKSPACE/scripts/repack_boot.sh" "$OTA" "$TARGET_IMG" "$OUT" "$TOOLS"; then
+              ST="ok"
+            else
+              echo "[!] 警告：${NAME} (${CODE}) 远程提取/重打包失败，跳过该机型 Fastboot 包（通用 AnyKernel3 仍可用）"
+              ST="failed"
             fi
+            jq -n --arg codename "$CODE" --arg name "$NAME" --arg rom_tag "$ROM" --arg status "$ST" \
+              '{codename:$codename, name:$name, rom_tag:$rom_tag, status:$status}' >> "$REPACKED_LOG"
+          done < <(echo "$DEVICES_JSON" | jq -c '.[]')
+
+          jq -s '.' "$REPACKED_LOG" > "$RUNNER_TEMP/repacked_devices.json"
+
+          PDR_VER=""
+          if [ -x "$TOOLS/payload_dumper" ]; then
+            PDR_VER="$("$TOOLS/payload_dumper" --version 2>/dev/null | awk 'NR==1{print $2}' || true)"
           fi
           echo "RESOLVED_PDR_VERSION=${PDR_VER}" >> "$GITHUB_ENV"
 
@@ -373,16 +389,16 @@ jobs:
       - name: 上传 Workflow 产物备份
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.DEVICE_CODENAME }}-gki-kernel-${{ env.KERNEL_MAJOR_MINOR }}.${{ env.KERNEL_SUBLEVEL }}
+          name: ${{ env.PROFILE_ID }}-gki-kernel-${{ env.KERNEL_MAJOR_MINOR }}.${{ env.KERNEL_SUBLEVEL }}
           path: ${{ runner.temp }}/out/*
-          retention-days: 14
+          retention-days: 7
 
-      - name: 发布机型 GitHub Release 并清理过期旧版
+      - name: 发布 GKI 基线 GitHub Release 并清理过期旧版
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
           CUSTOM_TAG: ${{ inputs.release_tag }}
-          DEVICE_COUNT: ${{ needs.prepare.outputs.device_count }}
+          PROFILE_COUNT: ${{ needs.prepare.outputs.profile_count }}
         run: |
           set -euo pipefail
           source "$GITHUB_WORKSPACE/config/common.env"
@@ -391,13 +407,13 @@ jobs:
           SUSFS_VER_CLEAN="${RESOLVED_SUSFS_VERSION#v}"
           SUKISU_SHORT_SHA="$(echo "$RESOLVED_SUKISU_COMMIT" | cut -c1-8)"
 
-          if [ -n "$CUSTOM_TAG" ] && [ "$DEVICE_COUNT" = "1" ]; then
+          if [ -n "$CUSTOM_TAG" ] && [ "$PROFILE_COUNT" = "1" ]; then
             TAG="$CUSTOM_TAG"
           else
             if [ "$RESOLVED_ENABLE_KPM" = "true" ]; then
-              TAG="${DEVICE_CODENAME}-v${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL}-sukisu${SUKISU_VER_CLEAN}-susfs${SUSFS_VER_CLEAN}-kpm-$(date -u +%Y%m%d)"
+              TAG="${PROFILE_ID}-v${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL}-sukisu${SUKISU_VER_CLEAN}-susfs${SUSFS_VER_CLEAN}-kpm-$(date -u +%Y%m%d)"
             else
-              TAG="${DEVICE_CODENAME}-v${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL}-sukisu${SUKISU_VER_CLEAN}-susfs${SUSFS_VER_CLEAN}-$(date -u +%Y%m%d)"
+              TAG="${PROFILE_ID}-v${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL}-sukisu${SUKISU_VER_CLEAN}-susfs${SUSFS_VER_CLEAN}-$(date -u +%Y%m%d)"
             fi
             if gh release view "$TAG" >/dev/null 2>&1; then
               TAG="${TAG}-${SUKISU_SHORT_SHA}"
@@ -408,11 +424,10 @@ jobs:
           fi
 
           python3 "$GITHUB_WORKSPACE/scripts/generate_release_notes.py" \
-            --device-name "$DEVICE_NAME" \
-            --device-codename "$DEVICE_CODENAME" \
-            --kernel-profile "$KERNEL_PROFILE" \
+            --kernel-profile "$PROFILE_ID" \
+            --profile-title "$PROFILE_TITLE" \
+            --profile-summary "$PROFILE_SUMMARY" \
             --kernel-release-str "$KERNEL_RELEASE_STR" \
-            --rom-tag "$RESOLVED_ROM_TAG" \
             --manifest-branch "$RESOLVED_MANIFEST_BRANCH" \
             --kernel-commit "${RESOLVED_KERNEL_COMMIT:-}" \
             --prev-kernel-commit "${PREV_KERNEL_COMMIT:-}" \
@@ -436,13 +451,13 @@ jobs:
             --kpimg-version "${RESOLVED_KPIMG_VER:-}" \
             --ak3-commit "${RESOLVED_AK3_COMMIT:-}" \
             --pdr-version "${RESOLVED_PDR_VERSION:-}" \
-            --stock-ota-url "${RESOLVED_STOCK_OTA_URL:-}" \
+            --repacked-devices-json "$RUNNER_TEMP/repacked_devices.json" \
             --output "$RUNNER_TEMP/release_notes.md"
 
           if [ "$RESOLVED_ENABLE_KPM" = "true" ]; then
-            TITLE="${DEVICE_NAME} (${DEVICE_CODENAME}) ${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL} · SukiSU v${SUKISU_VER_CLEAN} + SUSFS ${RESOLVED_SUSFS_VERSION} + KPM"
+            TITLE="${PROFILE_TITLE} (${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL}) · SukiSU v${SUKISU_VER_CLEAN} + SUSFS ${RESOLVED_SUSFS_VERSION} + KPM"
           else
-            TITLE="${DEVICE_NAME} (${DEVICE_CODENAME}) ${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL} · SukiSU v${SUKISU_VER_CLEAN} + SUSFS ${RESOLVED_SUSFS_VERSION}"
+            TITLE="${PROFILE_TITLE} (${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL}) · SukiSU v${SUKISU_VER_CLEAN} + SUSFS ${RESOLVED_SUSFS_VERSION}"
           fi
 
           RELEASE_URL="$(gh release create "$TAG" "$RUNNER_TEMP/out/"* \
@@ -453,7 +468,7 @@ jobs:
           # 写出本次构建结果元数据供 auto-update.yml 统一回写基线与 README
           mkdir -p "$RUNNER_TEMP/result"
           jq -n \
-            --arg device "$DEVICE_CODENAME" \
+            --arg profile "$PROFILE_ID" \
             --arg sukisu_commit "$RESOLVED_SUKISU_COMMIT" \
             --arg sukisu_version_tag "$SUKISU_VER_CLEAN" \
             --arg sukisu_version "$RESOLVED_KSU_VERSION" \
@@ -464,7 +479,7 @@ jobs:
             --arg release_tag "$TAG" \
             --arg release_url "$RELEASE_URL" \
             '{
-              device: $device,
+              profile: $profile,
               sukisu_commit: $sukisu_commit,
               sukisu_version_tag: $sukisu_version_tag,
               sukisu_version: $sukisu_version,
@@ -474,16 +489,16 @@ jobs:
               kernel_sublevel: $kernel_sublevel,
               release_tag: $release_tag,
               release_url: $release_url
-            }' > "$RUNNER_TEMP/result/result-${DEVICE_CODENAME}.json"
+            }' > "$RUNNER_TEMP/result/result-${PROFILE_ID}.json"
 
-          # 按机型保留最近 KEEP_RELEASES_PER_DEVICE 个 Release，自动清理更旧版本防止列表膨胀
-          KEEP="${KEEP_RELEASES_PER_DEVICE:-3}"
+          # 每条 GKI 基线保留最近 KEEP_RELEASES_PER_PROFILE 个 Release，自动清理更旧版本
+          KEEP="${KEEP_RELEASES_PER_PROFILE:-3}"
           if [ "$KEEP" -gt 0 ] 2>/dev/null; then
             OLD_TAGS="$(gh release list --limit 100 --json tagName,createdAt \
-              | jq -r --arg prefix "${DEVICE_CODENAME}-" --argjson keep "$KEEP" \
+              | jq -r --arg prefix "${PROFILE_ID}-" --argjson keep "$KEEP" \
               '[.[] | select(.tagName | startswith($prefix))] | sort_by(.createdAt) | reverse | .[$keep:][].tagName' || true)"
             for old_tag in $OLD_TAGS; do
-              echo "[*] 清理 ${DEVICE_CODENAME} 过期旧版 Release: ${old_tag}"
+              echo "[*] 清理 ${PROFILE_ID} 过期旧版 Release: ${old_tag}"
               gh release delete "$old_tag" --yes --cleanup-tag || true
             done
           fi
@@ -491,6 +506,6 @@ jobs:
       - name: 上传构建结果元数据
         uses: actions/upload-artifact@v4
         with:
-          name: build-result-${{ env.DEVICE_CODENAME }}
-          path: ${{ runner.temp }}/result/result-${{ env.DEVICE_CODENAME }}.json
+          name: build-result-${{ env.PROFILE_ID }}
+          path: ${{ runner.temp }}/result/result-${{ env.PROFILE_ID }}.json
           retention-days: 1

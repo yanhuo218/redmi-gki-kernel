@@ -1,22 +1,18 @@
 #!/usr/bin/env python3
-"""自动生成结构化 GitHub Release 发布说明（含上游变更记录、集成特性与各工具版本/链接，不含 SHA256 冗长校验段）。"""
+"""自动生成按 GKI 基线分组的 GitHub Release 发布说明（含上游更新明细、适用机型与线刷包速查表、工具版本与原项目链接，不含冗长 SHA256 段）。"""
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
-import re
 import subprocess
-import sys
-import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 
-USER_AGENT = "redmi-gki-kernel-release-notes/1.0"
+USER_AGENT = "redmi-gki-kernel-release-notes/2.0"
 MAX_COMMITS_SHOWN = 12
 
 
@@ -43,13 +39,11 @@ def derive_gitea_web_and_api(repo_url: str) -> Tuple[str, str]:
 
 
 def git_log_range(repo_dir: Optional[Path], prev_sha: str, cur_sha: str) -> List[Tuple[str, str]]:
-    """从本地 git 仓库读取 prev..cur 提交列表，返回 [(full_sha, subject), ...]。"""
     if not repo_dir or not (repo_dir / ".git").exists():
         return []
     if not prev_sha or not cur_sha or prev_sha == cur_sha:
         return []
     try:
-        # 检查 prev_sha 是否存在且是 cur_sha 的祖先
         chk = subprocess.run(
             ["git", "-C", str(repo_dir), "cat-file", "-e", f"{prev_sha}^{{commit}}"],
             stdout=subprocess.DEVNULL,
@@ -95,7 +89,6 @@ def gitlab_compare_commits(prev_sha: str, cur_sha: str) -> List[Tuple[str, str]]
     raw_commits = data.get("commits")
     if not isinstance(raw_commits, list):
         return []
-    # GitLab compare 按时间正序返回，翻转为最新在前
     result: List[Tuple[str, str]] = []
     for item in reversed(raw_commits):
         if isinstance(item, dict) and item.get("id") and item.get("title"):
@@ -113,11 +106,7 @@ def gitlab_single_commit(sha: str) -> Optional[Tuple[str, str]]:
     return None
 
 
-def gitea_compare_or_recent_commits(
-    api_base: str,
-    prev_sha: str,
-    cur_sha: str,
-) -> List[Tuple[str, str]]:
+def gitea_compare_or_recent_commits(api_base: str, prev_sha: str, cur_sha: str) -> List[Tuple[str, str]]:
     if not cur_sha or not prev_sha or prev_sha == cur_sha:
         return []
     data = http_get_json(f"{api_base}/commits?sha={urllib.parse.quote(cur_sha)}&limit={MAX_COMMITS_SHOWN + 5}")
@@ -136,7 +125,7 @@ def gitea_compare_or_recent_commits(
     return commits
 
 
-def gitea_release_highlights(api_base: str, version_tag: str, max_bullets: int = 5) -> List[str]:
+def gitea_release_highlights(api_base: str, version_tag: str, max_bullets: int = 4) -> List[str]:
     tag = version_tag if version_tag.startswith("v") else f"v{version_tag}"
     data = http_get_json(f"{api_base}/releases/tags/{urllib.parse.quote(tag)}")
     if not isinstance(data, dict):
@@ -148,7 +137,6 @@ def gitea_release_highlights(api_base: str, version_tag: str, max_bullets: int =
         if s.startswith("- ") or s.startswith("* "):
             item = s[2:].strip()
             if item:
-                # 限制单行过长影响可读性
                 if len(item) > 180:
                     item = item[:177].rstrip() + "..."
                 bullets.append(item)
@@ -159,8 +147,7 @@ def gitea_release_highlights(api_base: str, version_tag: str, max_bullets: int =
 
 def format_commit_list(commits: List[Tuple[str, str]], commit_url_prefix: str) -> List[str]:
     lines: List[str] = []
-    shown = commits[:MAX_COMMITS_SHOWN]
-    for sha, title in shown:
+    for sha, title in commits[:MAX_COMMITS_SHOWN]:
         safe_title = title.replace("\r", " ").replace("\n", " ").strip()
         lines.append(f"  - [`{sha[:8]}`]({commit_url_prefix}/{sha}) {safe_title}")
     if len(commits) > MAX_COMMITS_SHOWN:
@@ -190,11 +177,13 @@ def generate_notes(args: argparse.Namespace) -> str:
 
     ak3_web = "https://github.com/WildKernels/AnyKernel3"
     ak3_link = f"{ak3_web}/commit/{args.ak3_commit}" if args.ak3_commit else ak3_web
-    pdr_web = "https://github.com/rhythmcache/payload-dumper-rust"
-    pdr_releases_url = f"{pdr_web}/releases"
+    pdr_releases_url = "https://github.com/rhythmcache/payload-dumper-rust/releases"
 
     enable_kpm = str(args.enable_kpm).lower() == "true"
-    has_ota = bool(args.stock_ota_url)
+
+    repacked_devices: List[Dict[str, str]] = []
+    if args.repacked_devices_json and Path(args.repacked_devices_json).is_file():
+        repacked_devices = json.loads(Path(args.repacked_devices_json).read_text(encoding="utf-8"))
 
     prev_sukisu_tag = (args.prev_sukisu_version_tag or "").lstrip("v")
     prev_sukisu_commit = (args.prev_sukisu_commit or "").strip()
@@ -213,7 +202,6 @@ def generate_notes(args: argparse.Namespace) -> str:
 
     changelog_lines: List[str] = []
 
-    # 1. SukiSU Nova 变更
     if sukisu_tag_changed or sukisu_commit_changed:
         parts = []
         if sukisu_tag_changed:
@@ -228,15 +216,13 @@ def generate_notes(args: argparse.Namespace) -> str:
                 commits = gitea_compare_or_recent_commits(sukisu_api, prev_sukisu_commit, args.sukisu_commit)
             changelog_lines.extend(format_commit_list(commits, f"{sukisu_web}/commit"))
         if sukisu_tag_changed:
-            highlights = gitea_release_highlights(sukisu_api, sukisu_release_tag, max_bullets=4)
-            for h in highlights:
+            for h in gitea_release_highlights(sukisu_api, sukisu_release_tag, max_bullets=4):
                 changelog_lines.append(f"  - 上游 `{sukisu_release_tag}` 亮点：{h}")
     else:
         changelog_lines.append(
-            f"- **SukiSU Nova**：沿用当前基线 [`{sukisu_release_tag}`]({sukisu_release_url})（`{args.sukisu_branch}` @ [`{args.sukisu_commit[:8]}`]({sukisu_commit_url})）"
+            f"- **SukiSU Nova**：沿用基线 [`{sukisu_release_tag}`]({sukisu_release_url})（`{args.sukisu_branch}` @ [`{args.sukisu_commit[:8]}`]({sukisu_commit_url})）"
         )
 
-    # 2. SUSFS 变更
     if susfs_ver_changed or susfs_commit_changed:
         ver_part = f"`{prev_susfs_ver}` → `{args.susfs_version}`" if susfs_ver_changed else f"`{args.susfs_version}`"
         if susfs_commit_changed:
@@ -258,15 +244,40 @@ def generate_notes(args: argparse.Namespace) -> str:
             f"- **SUSFS (`susfs4ksu`)**：沿用 `{args.susfs_version}`（[`{args.susfs_commit[:8]}`]({susfs_commit_url}){suffix}）"
         )
 
-    # 3. AOSP 内核基线变更
     if kernel_changed:
         changelog_lines.append(
             f"- **AOSP GKI 内核基线** 更新：`{prev_kernel_commit[:8]}` → [`{args.kernel_commit[:8]}`]({aosp_url})（`{args.manifest_branch}`）"
         )
 
-    # 若均未变动（如手动重编），补充明确说明
     if not (sukisu_tag_changed or sukisu_commit_changed or susfs_ver_changed or susfs_commit_changed or kernel_changed):
-        changelog_lines.append("- **构建说明**：基于当前稳定基线重新构建，并同步拉取最新 `kpm-ci` 修补工具与 `AnyKernel3` 刷机模板。")
+        changelog_lines.append("- **构建说明**：基于当前稳定基线编译发布，同步拉取最新 `kpm-ci` 修补工具、`AnyKernel3` 模板与各机型最新官方国行 ROM `boot.img`。")
+
+    # 适用机型与刷机包对应表
+    device_section_lines: List[str] = []
+    if repacked_devices:
+        ak3_kpm_name = f"AnyKernel3-{args.kernel_profile}-{args.kernel_release_str}-SukiSU-Nova-SUSFS-KPM.zip"
+        device_section_lines.extend([
+            "### 适用机型与刷机包对应表",
+            "",
+            f"- **通用 AnyKernel3 卡刷包（以下全部机型通用）**：`{ak3_kpm_name}`（另附 `-noKPM.zip` 备用包）",
+            "- **Fastboot 线刷包**：请按下方机型代号选择对应 `boot-KPM-fixed-<代号>-<ROM>.img.zip`（同时附带官方原版 `boot-stock-*.img.zip` 救砖备份）：",
+            "",
+            "| 机型 | 代号 | 国行 ROM 基线 | Fastboot 线刷包 | 打包状态 |",
+            "| :--- | :--- | :--- | :--- | :---: |",
+        ])
+        for dev in repacked_devices:
+            code = dev.get("codename", "")
+            name = dev.get("name", code)
+            rom = dev.get("rom_tag", "")
+            status = dev.get("status", "ok")
+            if status == "ok":
+                fb_file = f"`boot-KPM-fixed-{code}-{rom}.img.zip`"
+                st_txt = "✅ 已打包"
+            else:
+                fb_file = "—（可使用上方通用 AnyKernel3 卡刷包）"
+                st_txt = "⚠️ OTA 提取跳过"
+            device_section_lines.append(f"| **{name}** | `{code}` | `{rom}` | {fb_file} | {st_txt} |")
+        device_section_lines.append("")
 
     # 本次编译集成特性
     feature_lines: List[str] = [
@@ -282,17 +293,11 @@ def generate_notes(args: argparse.Namespace) -> str:
     else:
         feature_lines.append("- **KPM 状态**：本次构建未开启 KPM（纯 SukiSU Nova + SUSFS）。")
 
-    if args.kernel_profile == "android16-6.12":
-        feature_lines.append("- **HyperOS 4 (OGKI) 兼容修复**：已应用 `kernel/module/version.c` 厂商模块校验兼容与 `CONFIG_GENDWARFKSYMS` 构建适配。")
+    if args.kernel_profile in ("android15-6.6", "android16-6.12"):
+        extra = "与 `CONFIG_GENDWARFKSYMS` 构建适配" if args.kernel_profile == "android16-6.12" else ""
+        feature_lines.append(f"- **HyperOS 4 (OGKI) 兼容修复**：已应用 `kernel/module/version.c` 厂商模块校验兼容{extra}。")
 
-    if has_ota:
-        feature_lines.append(
-            f"- **多形态刷机产物**：提供 AnyKernel3 卡刷包、基于官方 `{args.rom_tag}` 原版 `boot.img` 重打包的 Fastboot 线刷包，以及官方原版 `boot.img` 救砖备份。"
-        )
-    else:
-        feature_lines.append("- **刷机产物**：提供 AnyKernel3 卡刷包及裸内核 `Image`。")
-
-    # 工具与组件版本一览表
+    # 工具与组件版本表
     kpm_ver_cell = (
         f"`{args.kpm_release}` (`kptools-linux` + `kpimg {args.kpimg_version}`)"
         if args.kpimg_version
@@ -309,20 +314,25 @@ def generate_notes(args: argparse.Namespace) -> str:
         f"| **SukiSU Nova** | `{sukisu_release_tag}` (`KSU_VERSION={args.ksu_version}`, `{args.sukisu_branch}` @ `{args.sukisu_commit[:8]}`) | [shirkneko/SukiSU]({sukisu_web}) · [发布说明 {sukisu_release_tag}]({sukisu_release_url}) · [提交 `{args.sukisu_commit[:8]}`]({sukisu_commit_url}) |",
         f"| **SUSFS** | `{args.susfs_version}` (`{args.susfs_branch}` @ `{args.susfs_commit[:8]}`) | [simonpunk/susfs4ksu]({susfs_branch_url}) · [提交 `{args.susfs_commit[:8]}`]({susfs_commit_url}) |",
         f"| **KPM 修补工具** | {kpm_ver_cell} | [shirkneko/SukiSU_KernelPatch_patch]({kpm_release_url}) |",
-        f"| **AnyKernel3** | {ak3_ver_cell}（卡刷打包模板） | [WildKernels/AnyKernel3]({ak3_link}) |",
+        f"| **AnyKernel3** | {ak3_ver_cell}（通用卡刷打包模板） | [WildKernels/AnyKernel3]({ak3_link}) |",
     ]
-    if has_ota:
+    if any(d.get("status") == "ok" for d in repacked_devices):
         table_lines.append(
-            f"| **payload-dumper-rust** | {pdr_ver_cell}（提取官方 `{args.rom_tag}` `boot.img`） | [rhythmcache/payload-dumper-rust]({pdr_releases_url}) |"
+            f"| **payload-dumper-rust** | {pdr_ver_cell}（远程提取官方原版 `boot.img`） | [rhythmcache/payload-dumper-rust]({pdr_releases_url}) |"
         )
 
+    header = f"## {args.profile_title or args.kernel_profile} — `{args.kernel_release_str}`"
+    if args.profile_summary:
+        header += f"\n\n> 适用范围：{args.profile_summary}"
+
     sections = [
-        f"## {args.device_name} (`{args.device_codename}`) {args.kernel_release_str}",
+        header,
         "",
         "### 本次更新内容",
         "",
         *changelog_lines,
         "",
+        *device_section_lines,
         "### 本次编译集成特性",
         "",
         *feature_lines,
@@ -338,12 +348,11 @@ def generate_notes(args: argparse.Namespace) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="生成 GitHub Release 发布说明")
-    parser.add_argument("--device-name", required=True)
-    parser.add_argument("--device-codename", required=True)
-    parser.add_argument("--kernel-profile", default="")
+    parser = argparse.ArgumentParser(description="生成 GKI Profile GitHub Release 发布说明")
+    parser.add_argument("--kernel-profile", required=True)
+    parser.add_argument("--profile-title", default="")
+    parser.add_argument("--profile-summary", default="")
     parser.add_argument("--kernel-release-str", required=True)
-    parser.add_argument("--rom-tag", default="")
     parser.add_argument("--manifest-branch", required=True)
     parser.add_argument("--kernel-commit", default="")
     parser.add_argument("--prev-kernel-commit", default="")
@@ -367,7 +376,7 @@ def main() -> int:
     parser.add_argument("--kpimg-version", default="")
     parser.add_argument("--ak3-commit", default="")
     parser.add_argument("--pdr-version", default="")
-    parser.add_argument("--stock-ota-url", default="")
+    parser.add_argument("--repacked-devices-json", default="")
     parser.add_argument("--output", default="", help="输出 Markdown 文件路径（留空打印到标准输出）")
     args = parser.parse_args()
 
