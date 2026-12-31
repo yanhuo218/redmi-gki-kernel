@@ -29,10 +29,11 @@ jobs:
             gh release download "$src_tag" -R "$src_repo" --dir "$work/assets"
             ls -lh "$work/assets"
 
-            if gh release view "$dst_tag" >/dev/null 2>&1; then
+            if gh release view "$dst_tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
               echo "[!] ${dst_tag} 已存在，跳过创建"
             else
               gh release create "$dst_tag" "$work/assets/"* \
+                -R "$GITHUB_REPOSITORY" \
                 --title "$dst_title" \
                 --notes-file "$work/notes.md"
             fi
@@ -51,4 +52,4 @@ jobs:
             "myron-v6.12.69-sukisu3.0.1-susfs2.4.0-kpm-20261231" \
             "REDMI K90 Pro Max (myron) 6.12.69 · SukiSU v3.0.1 + SUSFS v2.4.0 + KPM"
 
-          gh release list --limit 5
+          gh release list -R "$GITHUB_REPOSITORY" --limit 5
