@@ -70,9 +70,11 @@ fi
 echo "[*] 远程提取官方原版 boot.img (${DEVICE_CODENAME:-device} / ${ROM_TAG})..."
 "$TOOLS_DIR/payload_dumper" --partitions boot --out "$WORK_DIR" "$OTA_URL"
 
-FILE_PREFIX="${DEVICE_CODENAME:+${DEVICE_CODENAME}-}"
-STOCK_IMG_NAME="boot-stock-${FILE_PREFIX}${ROM_TAG}.img"
-FIXED_IMG_NAME="boot-KPM-fixed-${FILE_PREFIX}${ROM_TAG}.img"
+CODE_SUFFIX="${DEVICE_CODENAME:-${ROM_TAG}}"
+STOCK_IMG_NAME="boot-${CODE_SUFFIX}.img"
+FIXED_IMG_NAME="boot-KPM-fixed-${CODE_SUFFIX}.img"
+STOCK_ZIP_NAME="boot-${CODE_SUFFIX}.zip"
+FIXED_ZIP_NAME="boot-KPM-fixed-${CODE_SUFFIX}.zip"
 
 cp "$WORK_DIR/boot.img" "$OUT_DIR/${STOCK_IMG_NAME}"
 
@@ -84,11 +86,11 @@ cp "$KERNEL_IMAGE" ./kernel
 "$TOOLS_DIR/kptools-linux" repack boot.img
 mv new-boot.img "$OUT_DIR/${FIXED_IMG_NAME}"
 
-# 4. 压缩为 .img.zip 便于下载
+# 4. 压缩为 .zip 便于下载
 cd "$OUT_DIR"
-zip -9 -q "${STOCK_IMG_NAME}.zip" "${STOCK_IMG_NAME}"
-zip -9 -q "${FIXED_IMG_NAME}.zip" "${FIXED_IMG_NAME}"
+zip -9 -q "${STOCK_ZIP_NAME}" "${STOCK_IMG_NAME}"
+zip -9 -q "${FIXED_ZIP_NAME}" "${FIXED_IMG_NAME}"
 rm -f "${STOCK_IMG_NAME}" "${FIXED_IMG_NAME}"
 
-echo "[+] 已生成 ${DEVICE_CODENAME:-device} (${ROM_TAG}) 官方原版与 KPM 修复版 Fastboot 刷机包！"
-ls -lh "$OUT_DIR/${STOCK_IMG_NAME}.zip" "$OUT_DIR/${FIXED_IMG_NAME}.zip"
+echo "[+] 已生成 ${CODE_SUFFIX} (${ROM_TAG}) 官方原版与 KPM 修复版 Fastboot 刷机包！"
+ls -lh "$OUT_DIR/${STOCK_ZIP_NAME}" "$OUT_DIR/${FIXED_ZIP_NAME}"

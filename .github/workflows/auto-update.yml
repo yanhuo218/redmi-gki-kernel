@@ -169,7 +169,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          gh label create "auto-update-failed" --color "D93F0B" --description "自动更新编译失败告警" --force >/dev/null 2>&1 || true
+          gh label create "auto-update-failed" -R "$GITHUB_REPOSITORY" --color "D93F0B" --description "自动更新编译失败告警" --force >/dev/null 2>&1 || true
 
           SUCCEEDED=""
           if [ -d "$RUNNER_TEMP/results" ] && ls "$RUNNER_TEMP/results"/result-*.json >/dev/null 2>&1; then
@@ -188,11 +188,11 @@ jobs:
           EOF
           )
 
-          EXISTING_NUM="$(gh issue list --label "auto-update-failed" --state open --limit 1 --json number --jq '.[0].number // ""')"
+          EXISTING_NUM="$(gh issue list -R "$GITHUB_REPOSITORY" --label "auto-update-failed" --state open --limit 1 --json number --jq '.[0].number // ""')"
           if [ -n "$EXISTING_NUM" ]; then
-            gh issue comment "$EXISTING_NUM" --body "$BODY"
+            gh issue comment "$EXISTING_NUM" -R "$GITHUB_REPOSITORY" --body "$BODY"
           else
-            gh issue create \
+            gh issue create -R "$GITHUB_REPOSITORY" \
               --title "自动更新编译失败: ${UPDATE_SUMMARY}" \
               --label "auto-update-failed" \
               --body "$BODY"

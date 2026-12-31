@@ -310,16 +310,30 @@ def render_device_table_markdown(repo_root: Path) -> str:
     prof_counts: Dict[str, int] = {}
     for d in devices:
         prof_counts[d["profile"]] = prof_counts.get(d["profile"], 0) + 1
+    for pid in profiles:
+        prof_map[pid] = parse_env_file(repo_root / "profiles" / pid / "profile.env")
+
+    # 按最新发布时间倒序排列（无发布时间时按 PROFILE_ORDER 回退）
+    rank = {name: idx for idx, name in enumerate(PROFILE_ORDER)}
+    published = sorted(
+        [pid for pid in profiles if prof_map[pid].get("LATEST_RELEASE_PUBLISHED_AT")],
+        key=lambda pid: prof_map[pid].get("LATEST_RELEASE_PUBLISHED_AT", ""),
+        reverse=True,
+    )
+    unpublished = sorted(
+        [pid for pid in profiles if not prof_map[pid].get("LATEST_RELEASE_PUBLISHED_AT")],
+        key=lambda pid: (rank.get(pid, 999), pid),
+    )
+    sorted_profiles = published + unpublished
 
     lines: List[str] = [
-        "### 1. GKI 内核基线总览（4 条基线覆盖全系 29 款机型）",
+        f"### 1. GKI 内核基线总览（按最新发布排序，共覆盖 {len(devices)} 款机型）",
         "",
-        "| GKI 基线 | 内核版本 | 覆盖机型数 | SukiSU Nova | SUSFS | 最新 Release（含通用卡刷包 + 各机型线刷包） |",
+        "| GKI 基线 | 内核版本 | 覆盖机型数 | SukiSU Nova | SUSFS | 最新下载 |",
         "| :--- | :--- | :---: | :--- | :--- | :--- |",
     ]
-    for pid in profiles:
-        p = parse_env_file(repo_root / "profiles" / pid / "profile.env")
-        prof_map[pid] = p
+    for pid in sorted_profiles:
+        p = prof_map[pid]
         mm = p.get("KERNEL_MAJOR_MINOR", "")
         sub = p.get("KERNEL_SUBLEVEL_HINT", "")
         atag = p.get("KERNEL_ANDROID_TAG", "")
@@ -329,7 +343,7 @@ def render_device_table_markdown(repo_root: Path) -> str:
         susfs_disp = f"`{p.get('SUSFS_VERSION', '-')}` (`{p.get('SUSFS_COMMIT', '')[:8]}`)"
         rel_tag = p.get("LATEST_RELEASE_TAG", "")
         rel_url = p.get("LATEST_RELEASE_URL", "")
-        dl_disp = f"[`{rel_tag}`]({rel_url})" if (rel_tag and rel_url) else "[待首次发布](https://github.com/yanhuo218/redmi-gki-kernel/releases)"
+        dl_disp = f"[Release]({rel_url})" if (rel_tag and rel_url) else "[Release](https://github.com/yanhuo218/redmi-gki-kernel/releases)"
         lines.append(f"| **`{pid}`** | {kver} | {cnt} | {sukisu_disp} | {susfs_disp} | {dl_disp} |")
 
     for series_title in ["小米数字系列", "红米 K 系列"]:
@@ -340,7 +354,7 @@ def render_device_table_markdown(repo_root: Path) -> str:
             "",
             f"### {series_title}（共 {len(series_devs)} 款）",
             "",
-            "| 机型 | 代号 | 所属 GKI 基线 | 最新国行 ROM 基线 | 对应 Fastboot 线刷包 | 最新下载 |",
+            "| 机型 | 代号 | 所属 GKI 基线 | 国行 ROM 基线 | Fastboot 线刷包 / 原版备份 | 最新下载 |",
             "| :--- | :--- | :--- | :--- | :--- | :--- |",
         ])
         for d in series_devs:
@@ -348,10 +362,12 @@ def render_device_table_markdown(repo_root: Path) -> str:
             p = prof_map.get(pid, {})
             rel_tag = p.get("LATEST_RELEASE_TAG", "")
             rel_url = p.get("LATEST_RELEASE_URL", "")
-            dl_disp = f"[直达 Release]({rel_url})" if (rel_tag and rel_url) else "[Releases](https://github.com/yanhuo218/redmi-gki-kernel/releases)"
-            fb_zip = f"`boot-KPM-fixed-{d['codename']}-{d['rom_tag']}.img.zip`"
+            dl_disp = f"[Release]({rel_url})" if (rel_tag and rel_url) else "[Release](https://github.com/yanhuo218/redmi-gki-kernel/releases)"
+            code = d["codename"]
+            rom_disp = f"`{d['rom_tag']}`" + (f" *(历史支持版)*" if d.get("note") else "")
+            fb_zip = f"`boot-KPM-fixed-{code}.zip` / `boot-{code}.zip`"
             lines.append(
-                f"| **{d['name']}** | `{d['codename']}` | `{pid}` | `{d['rom_tag']}` | {fb_zip} | {dl_disp} |"
+                f"| **{d['name']}** | `{code}` | `{pid}` | {rom_disp} | {fb_zip} | {dl_disp} |"
             )
 
     if pending:
@@ -556,6 +572,7 @@ def cmd_apply_results(args: argparse.Namespace) -> int:
             "KERNEL_SUBLEVEL_HINT": str(data.get("kernel_sublevel", "")),
             "LATEST_RELEASE_TAG": str(data.get("release_tag", "")),
             "LATEST_RELEASE_URL": str(data.get("release_url", "")),
+            "LATEST_RELEASE_PUBLISHED_AT": str(data.get("published_at", "")),
         }
         changed = update_env_file(prof_env, updates)
         updated_profiles.append(pid)

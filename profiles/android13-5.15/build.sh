@@ -8,8 +8,6 @@ ENABLE_KPM="${ENABLE_KPM:-true}"
 cd "$KERNEL_ROOT"
 tools/bazel build \
   --config=fast \
-  --notrim \
-  --nokmi_symbol_list_strict_mode \
   //common:kernel_aarch64
 
 IMG="$KERNEL_ROOT/bazel-bin/common/kernel_aarch64/Image"

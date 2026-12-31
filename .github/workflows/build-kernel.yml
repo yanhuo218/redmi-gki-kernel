@@ -454,16 +454,18 @@ jobs:
             --repacked-devices-json "$RUNNER_TEMP/repacked_devices.json" \
             --output "$RUNNER_TEMP/release_notes.md"
 
+          ANDROID_LABEL="${PROFILE_TITLE%% (*}"
           if [ "$RESOLVED_ENABLE_KPM" = "true" ]; then
-            TITLE="${PROFILE_TITLE} (${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL}) · SukiSU v${SUKISU_VER_CLEAN} + SUSFS ${RESOLVED_SUSFS_VERSION} + KPM"
+            TITLE="${ANDROID_LABEL} · ${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL} (SukiSU v${SUKISU_VER_CLEAN} + SUSFS ${RESOLVED_SUSFS_VERSION} + KPM)"
           else
-            TITLE="${PROFILE_TITLE} (${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL}) · SukiSU v${SUKISU_VER_CLEAN} + SUSFS ${RESOLVED_SUSFS_VERSION}"
+            TITLE="${ANDROID_LABEL} · ${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL} (SukiSU v${SUKISU_VER_CLEAN} + SUSFS ${RESOLVED_SUSFS_VERSION})"
           fi
 
           RELEASE_URL="$(gh release create "$TAG" "$RUNNER_TEMP/out/"* \
             --title "$TITLE" \
             --notes-file "$RUNNER_TEMP/release_notes.md")"
-          echo "[+] 已发布 Release: ${RELEASE_URL}"
+          PUBLISHED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "[+] 已发布 Release: ${RELEASE_URL} (${PUBLISHED_AT})"
 
           # 写出本次构建结果元数据供 auto-update.yml 统一回写基线与 README
           mkdir -p "$RUNNER_TEMP/result"
@@ -478,6 +480,7 @@ jobs:
             --arg kernel_sublevel "$KERNEL_SUBLEVEL" \
             --arg release_tag "$TAG" \
             --arg release_url "$RELEASE_URL" \
+            --arg published_at "$PUBLISHED_AT" \
             '{
               profile: $profile,
               sukisu_commit: $sukisu_commit,
@@ -488,7 +491,8 @@ jobs:
               susfs_version: $susfs_version,
               kernel_sublevel: $kernel_sublevel,
               release_tag: $release_tag,
-              release_url: $release_url
+              release_url: $release_url,
+              published_at: $published_at
             }' > "$RUNNER_TEMP/result/result-${PROFILE_ID}.json"
 
           # 每条 GKI 基线保留最近 KEEP_RELEASES_PER_PROFILE 个 Release，自动清理更旧版本

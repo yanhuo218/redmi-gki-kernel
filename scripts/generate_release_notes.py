@@ -260,9 +260,9 @@ def generate_notes(args: argparse.Namespace) -> str:
             "### 适用机型与刷机包对应表",
             "",
             f"- **通用 AnyKernel3 卡刷包（以下全部机型通用）**：`{ak3_kpm_name}`（另附 `-noKPM.zip` 备用包）",
-            "- **Fastboot 线刷包**：请按下方机型代号选择对应 `boot-KPM-fixed-<代号>-<ROM>.img.zip`（同时附带官方原版 `boot-stock-*.img.zip` 救砖备份）：",
+            "- **Fastboot 线刷包**：请按下方机型代号选择对应 `boot-KPM-fixed-<代号>.zip`（同时附带官方原版 `boot-<代号>.zip` 救砖备份）：",
             "",
-            "| 机型 | 代号 | 国行 ROM 基线 | Fastboot 线刷包 | 打包状态 |",
+            "| 机型 | 代号 | 国行 ROM 基线 | Fastboot 线刷包 / 官方原版备份 | 打包状态 |",
             "| :--- | :--- | :--- | :--- | :---: |",
         ])
         for dev in repacked_devices:
@@ -271,7 +271,7 @@ def generate_notes(args: argparse.Namespace) -> str:
             rom = dev.get("rom_tag", "")
             status = dev.get("status", "ok")
             if status == "ok":
-                fb_file = f"`boot-KPM-fixed-{code}-{rom}.img.zip`"
+                fb_file = f"`boot-KPM-fixed-{code}.zip` / `boot-{code}.zip`"
                 st_txt = "✅ 已打包"
             else:
                 fb_file = "—（可使用上方通用 AnyKernel3 卡刷包）"
@@ -282,7 +282,8 @@ def generate_notes(args: argparse.Namespace) -> str:
     # 本次编译集成特性
     feature_lines: List[str] = [
         f"- **SukiSU Nova Built-in**：内置内核级 Root（`CONFIG_KSU=y`、`KSU_VERSION={args.ksu_version}`）"
-        + (f"，配套管理器 [`{args.sukisu_manager_apk}`]({sukisu_release_url})。" if args.sukisu_manager_apk else "。"),
+        + (f"，推荐配套管理器 [`{args.sukisu_manager_apk}`]({sukisu_release_url})。" if args.sukisu_manager_apk else "。"),
+        "- **兼容 Root 管理器**：除 SukiSU Nova `v3.0.x` / `manager-ci`（最完整支持内置 SUSFS 与 KPM 面板）外，内核签名白名单亦原生兼容 **SukiSU Ultra (3.x)**、**KOWX712/KernelSU (RKSU)** 与 **midori01/KernelSU**。",
         f"- **SUSFS Inline Hook**：内置 `{args.susfs_version}` 内核级隐藏补丁（`CONFIG_KSU_SUSFS=y`、`CONFIG_KSU_SUSFS_INLINE_HOOK=y`）。",
     ]
     if enable_kpm:

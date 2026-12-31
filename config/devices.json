@@ -81,6 +81,17 @@
       "stock_kernel": "6.6.118-android15-8"
     },
     {
+      "codename": "dijun",
+      "name": "Xiaomi 15S Pro",
+      "series": "小米数字系列",
+      "soc": "玄戒 O1",
+      "profile": "android15-6.6",
+      "rom_tag": "OS3.0.304.0.WODCNXM",
+      "stock_ota_url": "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS3.0.304.0.WODCNXM/dijun-ota_full-OS3.0.304.0.WODCNXM-user-16.0-67dca2cb87.zip",
+      "stock_kernel": "6.6.118-android15-8",
+      "note": "最新 OS4.0.6.0 已升至 6.18，当前编译支持最高历史版本"
+    },
+    {
       "codename": "houji",
       "name": "Xiaomi 14",
       "series": "小米数字系列",
@@ -292,10 +303,9 @@
     }
   ],
   "pending_upstream": [
-    {"codename": "venice", "name": "Xiaomi 18", "rom_tag": "OS4.0.100.1.XEQCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "等待 susfs4ksu 新增 gki-android17-6.18 分支"},
-    {"codename": "hongkong", "name": "Xiaomi 18 Pro", "rom_tag": "OS4.0.100.4.XFRCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "等待 susfs4ksu 新增 gki-android17-6.18 分支"},
-    {"codename": "madrid", "name": "Xiaomi 18 Pro Max", "rom_tag": "OS4.0.100.4.XEOCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "等待 susfs4ksu 新增 gki-android17-6.18 分支"},
-    {"codename": "lhasa", "name": "Xiaomi 18 Fold", "rom_tag": "OS4.0.100.1.XPNCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "等待 susfs4ksu 新增 gki-android17-6.18 分支"},
-    {"codename": "dijun", "name": "Xiaomi 15S Pro", "rom_tag": "OS4.0.6.0.XODCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "等待 susfs4ksu 新增 gki-android17-6.18 分支"}
+    {"codename": "venice", "name": "Xiaomi 18", "rom_tag": "OS4.0.100.1.XEQCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "出厂原生 6.18（无更早支持历史版），等待 susfs4ksu 新增 gki-android17-6.18 分支"},
+    {"codename": "hongkong", "name": "Xiaomi 18 Pro", "rom_tag": "OS4.0.100.4.XFRCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "出厂原生 6.18（无更早支持历史版），等待 susfs4ksu 新增 gki-android17-6.18 分支"},
+    {"codename": "madrid", "name": "Xiaomi 18 Pro Max", "rom_tag": "OS4.0.100.4.XEOCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "出厂原生 6.18（无更早支持历史版），等待 susfs4ksu 新增 gki-android17-6.18 分支"},
+    {"codename": "lhasa", "name": "Xiaomi 18 Fold", "rom_tag": "OS4.0.100.1.XPNCNXM", "stock_kernel": "6.18.21-android17-5", "reason": "出厂原生 6.18（无更早支持历史版），等待 susfs4ksu 新增 gki-android17-6.18 分支"}
   ]
 }
