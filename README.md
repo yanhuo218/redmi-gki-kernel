@@ -11,8 +11,8 @@
 <!-- DEVICE_TABLE_START -->
 | 机型 | 代号 | GKI 内核基线 | ROM 基线 | SukiSU Nova | SUSFS | 最新下载 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Redmi K70 Pro** | `manet` | `6.1.157-android14-11` | `OS4.0.4.0.XNMCNXM` | `v3.0.1` (`c776d8ab`) | `v2.4.0` (`c18c45cc`) | [Releases](https://github.com/yanhuo218/redmi-gki-kernel/releases) |
-| **REDMI K90 Pro Max** | `myron` | `6.12.69-android16-6` | `OS4.0.8.0.XPMCNXM` | `v3.0.1` (`c776d8ab`) | `v2.4.0` (`05766abf`) | [Releases](https://github.com/yanhuo218/redmi-gki-kernel/releases) |
+| **Redmi K70 Pro** | `manet` | `6.1.157-android14-11` | `OS4.0.4.0.XNMCNXM` | `v3.0.1` (`c776d8ab`) | `v2.4.0` (`46a45be8`) | [`manet-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20261231`](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/manet-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20261231) |
+| **REDMI K90 Pro Max** | `myron` | `6.12.69-android16-6` | `OS4.0.8.0.XPMCNXM` | `v3.0.1` (`c776d8ab`) | `v2.4.0` (`05766abf`) | [`myron-v6.12.69-sukisu3.0.1-susfs2.4.0-kpm-20261231`](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/myron-v6.12.69-sukisu3.0.1-susfs2.4.0-kpm-20261231) |
 <!-- DEVICE_TABLE_END -->
 
 ---
