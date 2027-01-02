@@ -15,10 +15,10 @@
 
 | GKI 基线 | 内核版本 | 覆盖机型数 | SukiSU Nova | SUSFS | 最新下载 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
+| **`android14-6.1`** | `6.1.157-android14-11` | 7 | `v3.0.1` (`6ab9d653`) | `v2.4.0` (`69fe0a8d`) | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
 | **`android16-6.12`** | `6.12.69-android16-6` | 9 | `v3.0.1` (`6ab9d653`) | `v2.4.0` (`10cec8f1`) | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android16-6.12-v6.12.69-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
 | **`android15-6.6`** | `6.6.118-android15-8` | 8 | `v3.0.1` (`6ab9d653`) | `v2.4.0` (`8fc85e31`) | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android15-6.6-v6.6.118-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
 | **`android13-5.15`** | `5.15.197-android13-8` | 6 | `v3.0.1` (`6ab9d653`) | `v2.4.0` (`a5196361`) | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android13-5.15-v5.15.197-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
-| **`android14-6.1`** | `6.1.157-android14-11` | 7 | `v3.0.1` (`c776d8ab`) | `v2.4.0` (`46a45be8`) | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20261231) |
 
 ### 小米数字系列（共 15 款）
 
@@ -33,9 +33,9 @@
 | **Xiaomi 15 Pro** | `haotian` | `android15-6.6` | `OS4.0.5.0.XOBCNXM` | `boot-KPM-fixed-haotian.zip` / `boot-haotian.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android15-6.6-v6.6.118-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
 | **Xiaomi 15 Ultra** | `xuanyuan` | `android15-6.6` | `OS4.0.5.0.XOACNXM` | `boot-KPM-fixed-xuanyuan.zip` / `boot-xuanyuan.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android15-6.6-v6.6.118-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
 | **Xiaomi 15S Pro** | `dijun` | `android15-6.6` | `OS3.0.304.0.WODCNXM` *(历史支持版)* | `boot-KPM-fixed-dijun.zip` / `boot-dijun.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android15-6.6-v6.6.118-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
-| **Xiaomi 14** | `houji` | `android14-6.1` | `OS4.0.2.0.XNCCNXM` | `boot-KPM-fixed-houji.zip` / `boot-houji.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20261231) |
-| **Xiaomi 14 Pro / Ti** | `shennong` | `android14-6.1` | `OS4.0.2.0.XNBCNXM` | `boot-KPM-fixed-shennong.zip` / `boot-shennong.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20261231) |
-| **Xiaomi 14 Ultra** | `aurora` | `android14-6.1` | `OS4.0.2.0.XNACNXM` | `boot-KPM-fixed-aurora.zip` / `boot-aurora.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20261231) |
+| **Xiaomi 14** | `houji` | `android14-6.1` | `OS4.0.2.0.XNCCNXM` | `boot-KPM-fixed-houji.zip` / `boot-houji.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
+| **Xiaomi 14 Pro / Ti** | `shennong` | `android14-6.1` | `OS4.0.2.0.XNBCNXM` | `boot-KPM-fixed-shennong.zip` / `boot-shennong.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
+| **Xiaomi 14 Ultra** | `aurora` | `android14-6.1` | `OS4.0.2.0.XNACNXM` | `boot-KPM-fixed-aurora.zip` / `boot-aurora.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
 | **Xiaomi 13** | `fuxi` | `android13-5.15` | `OS4.0.3.0.XMCCNXM` | `boot-KPM-fixed-fuxi.zip` / `boot-fuxi.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android13-5.15-v5.15.197-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
 | **Xiaomi 13 Pro** | `nuwa` | `android13-5.15` | `OS4.0.2.0.XMBCNXM` | `boot-KPM-fixed-nuwa.zip` / `boot-nuwa.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android13-5.15-v5.15.197-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
 | **Xiaomi 13 Ultra** | `ishtar` | `android13-5.15` | `OS4.0.2.0.XMACNXM` | `boot-KPM-fixed-ishtar.zip` / `boot-ishtar.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android13-5.15-v5.15.197-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
@@ -52,10 +52,10 @@
 | **REDMI K90 至尊版** | `warsaw` | `android15-6.6` | `OS4.0.100.1.XHPCNXM` | `boot-KPM-fixed-warsaw.zip` / `boot-warsaw.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android15-6.6-v6.6.118-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
 | **REDMI K80 Pro** | `miro` | `android15-6.6` | `OS4.0.4.0.XOMCNXM` | `boot-KPM-fixed-miro.zip` / `boot-miro.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android15-6.6-v6.6.118-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
 | **REDMI K80 至尊版** | `dali` | `android15-6.6` | `OS4.0.4.0.XONCNXM` | `boot-KPM-fixed-dali.zip` / `boot-dali.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android15-6.6-v6.6.118-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
-| **REDMI K80** | `zorn` | `android14-6.1` | `OS4.0.5.0.XOKCNXM` | `boot-KPM-fixed-zorn.zip` / `boot-zorn.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20261231) |
-| **Redmi K70 Pro** | `manet` | `android14-6.1` | `OS4.0.4.0.XNMCNXM` | `boot-KPM-fixed-manet.zip` / `boot-manet.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20261231) |
-| **Redmi K70 至尊版** | `rothko` | `android14-6.1` | `OS4.0.2.0.XNNCNXM` | `boot-KPM-fixed-rothko.zip` / `boot-rothko.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20261231) |
-| **Redmi K70E** | `duchamp` | `android14-6.1` | `OS4.0.1.0.XNLCNXM` | `boot-KPM-fixed-duchamp.zip` / `boot-duchamp.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20261231) |
+| **REDMI K80** | `zorn` | `android14-6.1` | `OS4.0.5.0.XOKCNXM` | `boot-KPM-fixed-zorn.zip` / `boot-zorn.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
+| **Redmi K70 Pro** | `manet` | `android14-6.1` | `OS4.0.4.0.XNMCNXM` | `boot-KPM-fixed-manet.zip` / `boot-manet.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
+| **Redmi K70 至尊版** | `rothko` | `android14-6.1` | `OS4.0.2.0.XNNCNXM` | `boot-KPM-fixed-rothko.zip` / `boot-rothko.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
+| **Redmi K70E** | `duchamp` | `android14-6.1` | `OS4.0.1.0.XNLCNXM` | `boot-KPM-fixed-duchamp.zip` / `boot-duchamp.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android14-6.1-v6.1.157-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
 | **Redmi K70** | `vermeer` | `android13-5.15` | `OS4.0.2.0.XNKCNXM` | `boot-KPM-fixed-vermeer.zip` / `boot-vermeer.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android13-5.15-v5.15.197-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
 | **Redmi K60 Pro** | `socrates` | `android13-5.15` | `OS3.0.305.0.WMKCNXM` | `boot-KPM-fixed-socrates.zip` / `boot-socrates.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android13-5.15-v5.15.197-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
 | **Redmi K60 至尊版** | `corot` | `android13-5.15` | `OS4.0.3.0.XMLCNXM` | `boot-KPM-fixed-corot.zip` / `boot-corot.zip` | [Release](https://github.com/yanhuo218/redmi-gki-kernel/releases/tag/android13-5.15-v5.15.197-sukisu3.0.1-susfs2.4.0-kpm-20270102) |
