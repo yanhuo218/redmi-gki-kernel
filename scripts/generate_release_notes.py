@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -16,16 +17,19 @@ USER_AGENT = "redmi-gki-kernel-release-notes/2.0"
 MAX_COMMITS_SHOWN = 12
 
 
-def http_get_json(url: str, timeout: int = 12) -> Optional[object]:
-    req = urllib.request.Request(
-        url,
-        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except Exception:
-        return None
+def http_get_json(url: str, timeout: int = 12, retries: int = 3) -> Optional[object]:
+    for attempt in range(1, retries + 1):
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            if attempt < retries:
+                time.sleep(2 * attempt)
+    return None
 
 
 def derive_gitea_web_and_api(repo_url: str) -> Tuple[str, str]:
@@ -255,12 +259,15 @@ def generate_notes(args: argparse.Namespace) -> str:
     # 适用机型与刷机包对应表
     device_section_lines: List[str] = []
     if repacked_devices:
-        ak3_kpm_name = f"AnyKernel3-{args.kernel_profile}-{args.kernel_release_str}-SukiSU-Nova-SUSFS-KPM.zip"
+        ak3_suffix = "KPM" if enable_kpm else "noKPM"
+        ak3_primary_name = f"AnyKernel3-{args.kernel_profile}-{args.kernel_release_str}-SukiSU-Nova-SUSFS-{ak3_suffix}.zip"
+        ak3_extra_note = "（另附 `-noKPM.zip` 备用包）" if enable_kpm else ""
+        fb_prefix = "boot-KPM-fixed" if enable_kpm else "boot-noKPM"
         device_section_lines.extend([
             "### 适用机型与刷机包对应表",
             "",
-            f"- **通用 AnyKernel3 卡刷包（以下全部机型通用）**：`{ak3_kpm_name}`（另附 `-noKPM.zip` 备用包）",
-            "- **Fastboot 线刷包**：请按下方机型代号选择对应 `boot-KPM-fixed-<代号>.zip`（同时附带官方原版 `boot-<代号>.zip` 救砖备份）：",
+            f"- **通用 AnyKernel3 卡刷包（以下全部机型通用）**：`{ak3_primary_name}`{ak3_extra_note}",
+            f"- **Fastboot 线刷包**：请按下方机型代号选择对应 `{fb_prefix}-<代号>.zip`（同时附带官方原版 `boot-<代号>.zip` 救砖备份）：",
             "",
             "| 机型 | 代号 | 国行 ROM 基线 | Fastboot 线刷包 / 官方原版备份 | 打包状态 |",
             "| :--- | :--- | :--- | :--- | :---: |",
@@ -271,7 +278,7 @@ def generate_notes(args: argparse.Namespace) -> str:
             rom = dev.get("rom_tag", "")
             status = dev.get("status", "ok")
             if status == "ok":
-                fb_file = f"`boot-KPM-fixed-{code}.zip` / `boot-{code}.zip`"
+                fb_file = f"`{fb_prefix}-{code}.zip` / `boot-{code}.zip`"
                 st_txt = "✅ 已打包"
             else:
                 fb_file = "—（可使用上方通用 AnyKernel3 卡刷包）"

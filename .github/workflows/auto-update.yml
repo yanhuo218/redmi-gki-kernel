@@ -2,7 +2,7 @@ name: 自动检测全系列 GKI 内核更新并编译发布
 
 on:
   schedule:
-    # 每天 UTC 02:00（北京时间 10:00）统一扫描 4 条 GKI 基线（覆盖 29 款小米数字 / 红米 K 系列机型）
+    # 每天 UTC 02:00（北京时间 10:00）统一扫描 4 条 GKI 基线（覆盖小米数字 / 红米 K 系列全系机型）
     - cron: "0 2 * * *"
   workflow_dispatch:
     inputs:
@@ -51,7 +51,7 @@ jobs:
 
     steps:
       - name: 检出仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 扫描全部 GKI 基线并比对上游版本
         id: check
@@ -94,19 +94,19 @@ jobs:
     secrets: inherit
 
   commit-versions:
-    name: 统一回写已验证基线与 29 机型 README 导航表
+    name: 统一回写已验证基线与全系机型 README 导航表
     needs: [check-updates, build-and-release]
     if: always() && needs.check-updates.outputs.should_build == 'true' && (needs.build-and-release.result == 'success' || needs.build-and-release.result == 'failure')
     runs-on: ubuntu-24.04
     steps:
       - name: 检出主分支
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
 
       - name: 下载成功基线的构建结果元数据
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           pattern: build-result-*
@@ -122,30 +122,64 @@ jobs:
             exit 0
           fi
 
-          python3 scripts/check_updates.py apply-results \
-            --results-dir "$RUNNER_TEMP/results" \
-            --github-output "$GITHUB_OUTPUT"
-
-          if git diff --quiet profiles/ README.md; then
-            echo "[+] 基线配置与 README 无变更，跳过提交"
-            exit 0
-          fi
-
-          SUMMARY="$(grep '^commit_summary=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2-)"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add profiles/ README.md
-          git commit -m "chore: 自动更新基线 (${SUMMARY}) [skip ci]"
-          git pull --rebase origin main
-          git push origin HEAD:main
+
+          # 基于最新 origin/main 重新渲染回写并带重试推送，避免并发提交导致 rebase 冲突
+          PUSH_OK="false"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+
+            python3 scripts/check_updates.py apply-results \
+              --results-dir "$RUNNER_TEMP/results" \
+              --github-output "$GITHUB_OUTPUT"
+
+            if git diff --quiet profiles/ README.md; then
+              echo "[+] 基线配置与 README 无变更，跳过提交"
+              PUSH_OK="true"
+              break
+            fi
+
+            SUMMARY="$(grep '^commit_summary=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2-)"
+            git add profiles/ README.md
+            git commit -m "chore: 自动更新基线 (${SUMMARY}) [skip ci]"
+            if git push origin HEAD:main; then
+              PUSH_OK="true"
+              break
+            fi
+            echo "[!] 推送失败（第 ${attempt}/3 次），等待后基于最新 main 重试..." >&2
+            sleep $((attempt * 3))
+          done
+          if [ "$PUSH_OK" != "true" ]; then
+            echo "错误：多次重试后仍无法推送基线回写提交！" >&2
+            exit 1
+          fi
 
           {
             echo "### 自动更新完成"
             echo ""
-            echo "已回写以下通过校验的 GKI 基线并刷新 29 机型 README 导航表："
+            echo "已回写以下通过校验的 GKI 基线并刷新全系机型 README 导航表："
             echo ""
             cat "$RUNNER_TEMP/results"/result-*.json | jq -r '"- **`\(.profile)`**：[\(.release_tag)](\(.release_url))"'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 全部构建成功时自动关闭旧的失败告警 Issue
+        if: needs.build-and-release.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          SUCCEEDED=""
+          if [ -d "$RUNNER_TEMP/results" ] && ls "$RUNNER_TEMP/results"/result-*.json >/dev/null 2>&1; then
+            SUCCEEDED="$(jq -r '.profile' "$RUNNER_TEMP/results"/result-*.json | tr '\n' ',' | sed 's/,$//')"
+          fi
+          OPEN_ISSUES="$(gh issue list -R "$GITHUB_REPOSITORY" --label "auto-update-failed" --state open --limit 10 --json number --jq '.[].number' || true)"
+          for num in $OPEN_ISSUES; do
+            gh issue close "$num" -R "$GITHUB_REPOSITORY" \
+              --comment "自动更新构建已恢复正常（本次成功基线：\`${SUCCEEDED:-all}\`，运行日志：${RUN_URL}），自动关闭本告警 Issue。" || true
+          done
 
   notify-failure:
     name: 编译失败告警
@@ -154,7 +188,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: 下载已成功基线的结果用于定位失败基线
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           pattern: build-result-*

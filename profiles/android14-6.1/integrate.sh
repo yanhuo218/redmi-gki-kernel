@@ -49,7 +49,7 @@ if [ -n "$_ENV_KSU_VERSION_OVERRIDE" ]; then
 else
   RELEASE_API_BASE="${SUKISU_REPO%.git}"
   RELEASE_API_BASE="${RELEASE_API_BASE/\/shirkneko\///api/v1/repos/shirkneko/}"
-  COMMITS=$(curl -s --max-time 10 -D - -o /dev/null "${RELEASE_API_BASE}/commits?sha=main&limit=1" 2>/dev/null \
+  COMMITS=$(curl -s --retry 2 --retry-delay 2 --max-time 10 -D - -o /dev/null "${RELEASE_API_BASE}/commits?sha=main&limit=1" 2>/dev/null \
     | tr -d '\r' | sed -n 's/^[Xx]-[Tt]otal-[Cc]ount:[[:space:]]*\([0-9]*\).*/\1/p' || true)
   if [ -n "$COMMITS" ]; then
     KSU_VER=$((30000 + COMMITS + 996))

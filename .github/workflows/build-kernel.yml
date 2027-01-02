@@ -102,7 +102,7 @@ jobs:
       profile_count: ${{ steps.resolve.outputs.profile_count }}
     steps:
       - name: 检出仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 解析 GKI Profile 矩阵
         id: resolve
@@ -127,7 +127,7 @@ jobs:
 
     steps:
       - name: 检出流水线仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 解析 GKI 基线配置与构建参数
         id: resolve
@@ -236,13 +236,25 @@ jobs:
       - name: 同步 AOSP GKI 内核源码
         run: |
           set -euo pipefail
+          retry() {
+            local max="$1"; shift
+            local attempt
+            for attempt in $(seq 1 "$max"); do
+              if "$@"; then return 0; fi
+              if [ "$attempt" -lt "$max" ]; then
+                echo "[!] 命令执行失败（第 ${attempt}/${max} 次），$((attempt * 5))s 后重试: $*" >&2
+                sleep $((attempt * 5))
+              fi
+            done
+            return 1
+          }
           mkdir -p "$RUNNER_TEMP/kernel"
           cd "$RUNNER_TEMP/kernel"
-          repo init -u https://android.googlesource.com/kernel/manifest -b "$RESOLVED_MANIFEST_BRANCH" --depth=1
-          repo sync -c -j"$(nproc)" --no-tags --no-clone-bundle --fail-fast
+          retry 3 repo init -u https://android.googlesource.com/kernel/manifest -b "$RESOLVED_MANIFEST_BRANCH" --depth=1
+          retry 3 repo sync -c -j"$(nproc)" --no-tags --no-clone-bundle --fail-fast
           if [ -n "$RESOLVED_KERNEL_COMMIT" ]; then
             cd common
-            git fetch --depth=1 https://android.googlesource.com/kernel/common "$RESOLVED_KERNEL_COMMIT"
+            retry 3 git fetch --depth=1 https://android.googlesource.com/kernel/common "$RESOLVED_KERNEL_COMMIT"
             git checkout "$RESOLVED_KERNEL_COMMIT"
           fi
           SUBLEVEL=$(grep -E '^SUBLEVEL' "$RUNNER_TEMP/kernel/common/Makefile" | awk '{print $3}')
@@ -257,21 +269,34 @@ jobs:
         run: |
           set -euo pipefail
           source "$GITHUB_WORKSPACE/config/common.env"
+          clone_retry() {
+            local dir="$1"; shift
+            local attempt
+            for attempt in 1 2 3; do
+              rm -rf "$dir"
+              if git clone "$@" "$dir"; then return 0; fi
+              if [ "$attempt" -lt 3 ]; then
+                echo "[!] git clone ${dir} 失败（第 ${attempt}/3 次），$((attempt * 5))s 后重试..." >&2
+                sleep $((attempt * 5))
+              fi
+            done
+            return 1
+          }
           mkdir -p "$RUNNER_TEMP/deps"
           cd "$RUNNER_TEMP/deps"
 
-          git clone -b "$SUKISU_BRANCH" "$SUKISU_REPO" SukiSU-Nova
+          clone_retry SukiSU-Nova -b "$SUKISU_BRANCH" "$SUKISU_REPO"
           git -C SukiSU-Nova checkout "$RESOLVED_SUKISU_COMMIT"
           ACTUAL_SUKISU_COMMIT="$(git -C SukiSU-Nova rev-parse HEAD)"
 
-          git clone -b "$RESOLVED_SUSFS_BRANCH" https://gitlab.com/simonpunk/susfs4ksu.git susfs4ksu
+          clone_retry susfs4ksu -b "$RESOLVED_SUSFS_BRANCH" https://gitlab.com/simonpunk/susfs4ksu.git
           git -C susfs4ksu checkout "$RESOLVED_SUSFS_COMMIT"
           ACTUAL_SUSFS_COMMIT="$(git -C susfs4ksu rev-parse HEAD)"
 
           DETECTED_SUSFS_VER="$(sed -n 's/^#define[[:space:]]\+SUSFS_VERSION[[:space:]]\+"\([^"]\+\)".*/\1/p' susfs4ksu/kernel_patches/include/linux/susfs.h | head -n 1 || true)"
           ACTUAL_SUSFS_VERSION="${DETECTED_SUSFS_VER:-$RESOLVED_SUSFS_VERSION}"
 
-          git clone --depth=1 https://github.com/WildKernels/AnyKernel3.git AnyKernel3
+          clone_retry AnyKernel3 --depth=1 https://github.com/WildKernels/AnyKernel3.git
           ACTUAL_AK3_COMMIT="$(git -C AnyKernel3 rev-parse HEAD)"
 
           {
@@ -362,7 +387,7 @@ jobs:
             OTA="$(echo "$dev" | jq -r '.stock_ota_url')"
             echo "========================================"
             echo "[*] 重打包机型: ${NAME} (${CODE}) | ROM: ${ROM}"
-            if DEVICE_CODENAME="$CODE" ROM_TAG="$ROM" \
+            if DEVICE_CODENAME="$CODE" ROM_TAG="$ROM" ENABLE_KPM="$ENABLE_KPM" \
                bash "$GITHUB_WORKSPACE/scripts/repack_boot.sh" "$OTA" "$TARGET_IMG" "$OUT" "$TOOLS"; then
               ST="ok"
             else
@@ -387,7 +412,7 @@ jobs:
           cat SHA256SUMS.txt
 
       - name: 上传 Workflow 产物备份
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ env.PROFILE_ID }}-gki-kernel-${{ env.KERNEL_MAJOR_MINOR }}.${{ env.KERNEL_SUBLEVEL }}
           path: ${{ runner.temp }}/out/*
@@ -397,6 +422,7 @@ jobs:
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           CUSTOM_TAG: ${{ inputs.release_tag }}
           PROFILE_COUNT: ${{ needs.prepare.outputs.profile_count }}
         run: |
@@ -407,6 +433,12 @@ jobs:
           SUSFS_VER_CLEAN="${RESOLVED_SUSFS_VERSION#v}"
           SUKISU_SHORT_SHA="$(echo "$RESOLVED_SUKISU_COMMIT" | cut -c1-8)"
 
+          tag_exists() {
+            local t="$1"
+            gh release view "$t" >/dev/null 2>&1 || \
+              git ls-remote --exit-code --tags origin "refs/tags/${t}" >/dev/null 2>&1
+          }
+
           if [ -n "$CUSTOM_TAG" ] && [ "$PROFILE_COUNT" = "1" ]; then
             TAG="$CUSTOM_TAG"
           else
@@ -415,11 +447,11 @@ jobs:
             else
               TAG="${PROFILE_ID}-v${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL}-sukisu${SUKISU_VER_CLEAN}-susfs${SUSFS_VER_CLEAN}-$(date -u +%Y%m%d)"
             fi
-            if gh release view "$TAG" >/dev/null 2>&1; then
+            if tag_exists "$TAG"; then
               TAG="${TAG}-${SUKISU_SHORT_SHA}"
             fi
-            if gh release view "$TAG" >/dev/null 2>&1; then
-              TAG="${TAG}-$(date -u +%H%M)"
+            if tag_exists "$TAG"; then
+              TAG="${TAG}-$(date -u +%H%M%S)"
             fi
           fi
 
@@ -461,11 +493,17 @@ jobs:
             TITLE="${ANDROID_LABEL} · ${KERNEL_MAJOR_MINOR}.${KERNEL_SUBLEVEL} (SukiSU v${SUKISU_VER_CLEAN} + SUSFS ${RESOLVED_SUSFS_VERSION})"
           fi
 
-          RELEASE_URL="$(gh release create "$TAG" "$RUNNER_TEMP/out/"* \
-            --title "$TITLE" \
-            --notes-file "$RUNNER_TEMP/release_notes.md")"
-          PUBLISHED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          echo "[+] 已发布 Release: ${RELEASE_URL} (${PUBLISHED_AT})"
+          # 采用草稿 -> 逐文件带重试上传 -> 正式发布的可靠流程，避免并发触发 GitHub HTTP 500
+          PROFILE_ID="$PROFILE_ID" KEEP_RELEASES_PER_PROFILE="${KEEP_RELEASES_PER_PROFILE:-3}" \
+            bash "$GITHUB_WORKSPACE/scripts/publish_release.sh" \
+              "$TAG" \
+              "$TITLE" \
+              "$RUNNER_TEMP/release_notes.md" \
+              "$RUNNER_TEMP/out" \
+              "$RUNNER_TEMP/release_meta.json"
+
+          RELEASE_URL="$(jq -r '.release_url' "$RUNNER_TEMP/release_meta.json")"
+          PUBLISHED_AT="$(jq -r '.published_at' "$RUNNER_TEMP/release_meta.json")"
 
           # 写出本次构建结果元数据供 auto-update.yml 统一回写基线与 README
           mkdir -p "$RUNNER_TEMP/result"
@@ -495,20 +533,8 @@ jobs:
               published_at: $published_at
             }' > "$RUNNER_TEMP/result/result-${PROFILE_ID}.json"
 
-          # 每条 GKI 基线保留最近 KEEP_RELEASES_PER_PROFILE 个 Release，自动清理更旧版本
-          KEEP="${KEEP_RELEASES_PER_PROFILE:-3}"
-          if [ "$KEEP" -gt 0 ] 2>/dev/null; then
-            OLD_TAGS="$(gh release list --limit 100 --json tagName,createdAt \
-              | jq -r --arg prefix "${PROFILE_ID}-" --argjson keep "$KEEP" \
-              '[.[] | select(.tagName | startswith($prefix))] | sort_by(.createdAt) | reverse | .[$keep:][].tagName' || true)"
-            for old_tag in $OLD_TAGS; do
-              echo "[*] 清理 ${PROFILE_ID} 过期旧版 Release: ${old_tag}"
-              gh release delete "$old_tag" --yes --cleanup-tag || true
-            done
-          fi
-
       - name: 上传构建结果元数据
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-result-${{ env.PROFILE_ID }}
           path: ${{ runner.temp }}/result/result-${{ env.PROFILE_ID }}.json

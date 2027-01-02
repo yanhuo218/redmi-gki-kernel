@@ -61,20 +61,41 @@ fi
 # 确保 kptools-linux 存在（无 KPM 构建时也能重打包 boot.img）
 if [ ! -x "$TOOLS_DIR/kptools-linux" ]; then
   echo "[*] 下载 kptools-linux..."
-  curl -fsSL --retry 3 "${KPM_BASE_URL}/kptools-linux" -o "$TOOLS_DIR/kptools-linux" || \
-    curl -fsSL --retry 3 "${KPM_FALLBACK_URL}/kptools-linux" -o "$TOOLS_DIR/kptools-linux"
+  curl -fsSL --retry 3 --retry-delay 3 "${KPM_BASE_URL}/kptools-linux" -o "$TOOLS_DIR/kptools-linux" || \
+    curl -fsSL --retry 3 --retry-delay 3 "${KPM_FALLBACK_URL}/kptools-linux" -o "$TOOLS_DIR/kptools-linux"
   chmod +x "$TOOLS_DIR/kptools-linux"
 fi
 
-# 2. 远程提取原版 boot.img
+# 2. 远程提取原版 boot.img（带 3 次重试，应对瞬时网络抖动）
 echo "[*] 远程提取官方原版 boot.img (${DEVICE_CODENAME:-device} / ${ROM_TAG})..."
-"$TOOLS_DIR/payload_dumper" --partitions boot --out "$WORK_DIR" "$OTA_URL"
+EXTRACT_OK="false"
+for attempt in 1 2 3; do
+  rm -f "$WORK_DIR/boot.img"
+  if "$TOOLS_DIR/payload_dumper" --partitions boot --out "$WORK_DIR" "$OTA_URL" && [ -s "$WORK_DIR/boot.img" ]; then
+    EXTRACT_OK="true"
+    break
+  fi
+  if [ "$attempt" -lt 3 ]; then
+    echo "[!] payload_dumper 提取失败（第 ${attempt}/3 次），$((attempt * 3))s 后重试..." >&2
+    sleep $((attempt * 3))
+  fi
+done
+if [ "$EXTRACT_OK" != "true" ]; then
+  echo "错误：多次重试后仍无法远程提取 ${DEVICE_CODENAME:-device} 官方 boot.img！" >&2
+  exit 1
+fi
 
 CODE_SUFFIX="${DEVICE_CODENAME:-${ROM_TAG}}"
+ENABLE_KPM="${ENABLE_KPM:-true}"
 STOCK_IMG_NAME="boot-${CODE_SUFFIX}.img"
-FIXED_IMG_NAME="boot-KPM-fixed-${CODE_SUFFIX}.img"
 STOCK_ZIP_NAME="boot-${CODE_SUFFIX}.zip"
-FIXED_ZIP_NAME="boot-KPM-fixed-${CODE_SUFFIX}.zip"
+if [ "$ENABLE_KPM" = "true" ]; then
+  FIXED_IMG_NAME="boot-KPM-fixed-${CODE_SUFFIX}.img"
+  FIXED_ZIP_NAME="boot-KPM-fixed-${CODE_SUFFIX}.zip"
+else
+  FIXED_IMG_NAME="boot-noKPM-${CODE_SUFFIX}.img"
+  FIXED_ZIP_NAME="boot-noKPM-${CODE_SUFFIX}.zip"
+fi
 
 cp "$WORK_DIR/boot.img" "$OUT_DIR/${STOCK_IMG_NAME}"
 
@@ -92,5 +113,5 @@ zip -9 -q "${STOCK_ZIP_NAME}" "${STOCK_IMG_NAME}"
 zip -9 -q "${FIXED_ZIP_NAME}" "${FIXED_IMG_NAME}"
 rm -f "${STOCK_IMG_NAME}" "${FIXED_IMG_NAME}"
 
-echo "[+] 已生成 ${CODE_SUFFIX} (${ROM_TAG}) 官方原版与 KPM 修复版 Fastboot 刷机包！"
+echo "[+] 已生成 ${CODE_SUFFIX} (${ROM_TAG}) 官方原版与修复版 Fastboot 刷机包！"
 ls -lh "$OUT_DIR/${STOCK_ZIP_NAME}" "$OUT_DIR/${FIXED_ZIP_NAME}"
